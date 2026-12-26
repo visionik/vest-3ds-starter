@@ -84,8 +84,8 @@ static const Vertex kCubeVerts[36] = {
 
 static bool g_audioOk = false;
 static bool g_bgmMuted = false;
-static int16_t *g_sfxBuf[3] = {NULL, NULL, NULL};
-static ndspWaveBuf g_waveBuf[3];
+static int16_t *g_sfxBuf[4] = {NULL, NULL, NULL, NULL};
+static ndspWaveBuf g_waveBuf[4];
 static int16_t *g_bgmBuf = NULL;
 static ndspWaveBuf g_bgmWaveBuf;
 
@@ -99,13 +99,15 @@ static void audio_init(void) {
     ndspChnSetRate(0, SFX_SAMPLE_RATE);
     ndspChnSetFormat(0, NDSP_FORMAT_MONO_PCM16);
 
-    const float freqs[3] = {523.25f, 783.99f, 220.00f};
-    for (int s = 0; s < 3; s++) {
+    const float freqs[4] = {523.25f, 783.99f, 220.00f, 1100.0f};
+    for (int s = 0; s < 4; s++) {
         g_sfxBuf[s] = (int16_t *)linearAlloc(SFX_SAMPLES * sizeof(int16_t));
         for (int i = 0; i < SFX_SAMPLES; i++) {
             float t = (float)i / (float)SFX_SAMPLE_RATE;
-            float env = 1.0f - ((float)i / (float)SFX_SAMPLES);
-            g_sfxBuf[s][i] = (int16_t)(sinf(2.0f * (float)M_PI * freqs[s] * t) * env * 15000.0f);
+            float frac = (float)i / (float)SFX_SAMPLES;
+            float env = 1.0f - frac;
+            float f = (s == 3) ? (1100.0f - 780.0f * frac) : freqs[s];
+            g_sfxBuf[s][i] = (int16_t)(sinf(2.0f * (float)M_PI * f * t) * env * 15000.0f);
         }
         DSP_FlushDataCache(g_sfxBuf[s], SFX_SAMPLES * sizeof(int16_t));
         memset(&g_waveBuf[s], 0, sizeof(ndspWaveBuf));
@@ -156,7 +158,7 @@ static void audio_toggle_bgm(void) {
 }
 
 static void audio_play_sfx(int sfx_id, float volume) {
-    if (!g_audioOk || sfx_id < 1 || sfx_id > 3) return;
+    if (!g_audioOk || sfx_id < 1 || sfx_id > 4) return;
     float mix[12] = {0};
     mix[0] = volume;
     mix[1] = volume;
@@ -168,7 +170,7 @@ static void audio_play_sfx(int sfx_id, float volume) {
 static void audio_fini(void) {
     if (!g_audioOk) return;
     ndspExit();
-    for (int s = 0; s < 3; s++) {
+    for (int s = 0; s < 4; s++) {
         if (g_sfxBuf[s]) linearFree(g_sfxBuf[s]);
     }
     if (g_bgmBuf) linearFree(g_bgmBuf);
@@ -343,7 +345,7 @@ static void render_bottom_c2d(C3D_RenderTarget *bottomTarget, const float *cmds,
     C2D_Text tHeader, tStats, tL, tC, tR;
     const char *state_name = (state_id == 0) ? "TITLE (Tap/A)" : (state_id == 1 ? (boss_hp > 0 ? "BOSS WAVE" : "PLAYING") : (state_id == 2 ? "PAUSED" : "GAME OVER (A)"));
     char statsBuf[160];
-    snprintf(statsBuf, sizeof(statsBuf), "State: %s   Wave %d   Combo x%d\nScore: %d  Best: %d  Y:BGM  3D:%.1f", state_name, wave, combo, score, best, slider);
+    snprintf(statsBuf, sizeof(statsBuf), "State: %s  Wave %d  x%d\nScore:%d Best:%d A:Laser Y:BGM", state_name, wave, combo, score, best);
 
     C2D_TextParse(&tHeader, g_textBuf, "Vest Tunnel Runner (Native ARMv6K)");
     C2D_TextParse(&tStats,  g_textBuf, statsBuf);

@@ -80,7 +80,7 @@
     function playSfx(sfxId, vol) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const freqs = [0, 523.25, 659.25, 392.0];
+        const freqs = [0, 523.25, 659.25, 392.0, 1050.0];
         const freq = freqs[sfxId | 0];
         if (!freq) return;
         const osc = audioCtx.createOscillator();

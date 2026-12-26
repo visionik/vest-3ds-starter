@@ -22,6 +22,7 @@ var player_x: float = 0.0
 var speed: float = 0.14
 var invuln_frames: int = 0
 var shake_frames: int = 0
+var fire_cd: int = 0
 var rng: int = 1337
 
 invariant lives >= 0
@@ -29,6 +30,11 @@ invariant player_lane >= -1 && player_lane <= 1
 invariant score >= 0
 invariant best_score >= score
 invariant combo >= 1 && combo <= 5
+
+// 4 player laser bolt slots (x, z, active)
+var bolt_x = f32[4]
+var bolt_z = f32[4]
+var bolt_on = i32[4]
 
 // 6 obstacle/pickup slots:
 //   kind 0 = red hazard cube
@@ -85,8 +91,11 @@ fn reset_run() {
   speed = 0.14
   invuln_frames = 0
   shake_frames = 0
+  fire_cd = 0
   var pi: int = 0
   while pi < 8 { pt_life[pi] = 0; pi = pi + 1 }
+  var bi: int = 0
+  while bi < 4 { bolt_on[bi] = 0; bi = bi + 1 }
 
   obs_lane[0] = -1; obs_kind[0] = 0; obs_z[0] = -8.0
   obs_lane[1] =  1; obs_kind[1] = 1; obs_z[1] = -12.0
@@ -248,6 +257,15 @@ fn render_scene(state_id: int, sfx_id: float) {
     idx = idx + 1
   }
 
+  // Render active player laser bolts
+  var bi: int = 0
+  while bi < 4 {
+    if bolt_on[bi] == 1 {
+      c = emit_mesh(c, 0.0, bolt_x[bi], -0.15, bolt_z[bi], 0.0, 0.0, 0.0, 0.14, 0.14, 0.85, 0.25, 0.96, 1.0)
+    }
+    bi = bi + 1
+  }
+
   // Render active 3D burst particles
   var pi: int = 0
   while pi < 8 {
@@ -362,6 +380,55 @@ state playing {
 
     if invuln_frames > 0 { invuln_frames = invuln_frames - 1 }
     if shake_frames > 0 { shake_frames = shake_frames - 1 }
+    if fire_cd > 0 { fire_cd = fire_cd - 1 }
+
+    // Fire laser bolt on A (0x01), B (0x02), or tapping upper half of bottom screen
+    let fire_req = ((keys_down & 3) != 0) || (touch == 1 && touch_y < 130)
+    var sfx: float = 0.0
+    if fire_req && fire_cd == 0 {
+      var slot: int = 0
+      var fired: int = 0
+      while slot < 4 {
+        if bolt_on[slot] == 0 && fired == 0 {
+          bolt_on[slot] = 1
+          bolt_x[slot] = player_x
+          bolt_z[slot] = -0.3
+          fire_cd = 10
+          sfx = 4.0
+          fired = 1
+        }
+        slot = slot + 1
+      }
+    }
+
+    // Advance laser bolts & check boss / obstacle hits
+    var bi: int = 0
+    while bi < 4 {
+      if bolt_on[bi] == 1 {
+        let bz = bolt_z[bi] - 0.65
+        let bx = bolt_x[bi]
+        bolt_z[bi] = bz
+        if bz < -24.0 {
+          bolt_on[bi] = 0
+        } else if boss_hp > 0 && bz <= -5.5 && bz >= -7.2 {
+          let boss_x = math.sin(frame * 0.045) * 1.25
+          var bdx = bx - boss_x
+          if bdx < 0.0 { bdx = 0.0 - bdx }
+          if bdx < 0.95 {
+            bolt_on[bi] = 0
+            boss_hp = boss_hp - 1
+            sfx = 2.0
+            let _ = spawn_burst(boss_x, 0.55, -6.2, 1)
+            if boss_hp == 0 {
+              score = score + 150
+              if score > best_score { best_score = score }
+              shake_frames = 18
+            }
+          }
+        }
+      }
+      bi = bi + 1
+    }
 
     // Advance 3D burst particles
     var pi: int = 0
@@ -377,7 +444,6 @@ state playing {
       pi = pi + 1
     }
 
-    var sfx: float = 0.0
     var idx: int = 0
     while idx < 6 {
       var oz = obs_z[idx] + speed
@@ -389,7 +455,29 @@ state playing {
       if dx < 0.0 { dx = 0.0 - dx }
 
       var respawn: int = 0
-      if oz > -0.4 && oz < 0.8 && dx < 0.62 {
+      // Check laser bolt hits against hazards (kind 0, 2, 4)
+      if ok == 0 || ok == 2 || ok == 4 {
+        var bhit: int = 0
+        while bhit < 4 {
+          if bolt_on[bhit] == 1 && respawn == 0 {
+            var hdx = bolt_x[bhit] - eff_x
+            if hdx < 0.0 { hdx = 0.0 - hdx }
+            var hdz = bolt_z[bhit] - oz
+            if hdz < 0.0 { hdz = 0.0 - hdz }
+            if hdx < 0.65 && hdz < 0.95 {
+              bolt_on[bhit] = 0
+              score = score + (5 * combo)
+              if score > best_score { best_score = score }
+              sfx = 2.0
+              let _ = spawn_burst(eff_x, -0.1, oz, 0)
+              respawn = 1
+            }
+          }
+          bhit = bhit + 1
+        }
+      }
+
+      if respawn == 0 && oz > -0.4 && oz < 0.8 && dx < 0.62 {
         if ok == 1 {
           score = score + (10 * combo)
           if combo < 5 { combo = combo + 1 }
