@@ -80,15 +80,21 @@ static const Vertex kCubeVerts[36] = {
 
 #define SFX_SAMPLE_RATE 22050
 #define SFX_SAMPLES     2205
+#define BGM_SAMPLES     (22050 * 4) /* 4-second looping synthwave arpeggio */
 
 static bool g_audioOk = false;
+static bool g_bgmMuted = false;
 static int16_t *g_sfxBuf[3] = {NULL, NULL, NULL};
 static ndspWaveBuf g_waveBuf[3];
+static int16_t *g_bgmBuf = NULL;
+static ndspWaveBuf g_bgmWaveBuf;
 
 static void audio_init(void) {
     if (R_FAILED(ndspInit())) return;
     g_audioOk = true;
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
+
+    /* Channel 0: SFX */
     ndspChnSetInterp(0, NDSP_INTERP_LINEAR);
     ndspChnSetRate(0, SFX_SAMPLE_RATE);
     ndspChnSetFormat(0, NDSP_FORMAT_MONO_PCM16);
@@ -106,6 +112,47 @@ static void audio_init(void) {
         g_waveBuf[s].data_vaddr = g_sfxBuf[s];
         g_waveBuf[s].nsamples = SFX_SAMPLES;
     }
+
+    /* Channel 1: Looping procedural synthwave chiptune BGM */
+    ndspChnSetInterp(1, NDSP_INTERP_LINEAR);
+    ndspChnSetRate(1, SFX_SAMPLE_RATE);
+    ndspChnSetFormat(1, NDSP_FORMAT_MONO_PCM16);
+    g_bgmBuf = (int16_t *)linearAlloc(BGM_SAMPLES * sizeof(int16_t));
+    if (g_bgmBuf) {
+        const float bassNotes[8] = {110.0f, 110.0f, 130.81f, 130.81f, 146.83f, 146.83f, 98.0f, 123.47f};
+        const float arpNotes[16] = {
+            220.0f, 261.63f, 329.63f, 440.0f, 261.63f, 329.63f, 392.0f, 523.25f,
+            293.66f, 349.23f, 440.0f, 587.33f, 196.0f, 246.94f, 293.66f, 392.0f
+        };
+        for (int i = 0; i < BGM_SAMPLES; i++) {
+            float t = (float)i / (float)SFX_SAMPLE_RATE;
+            int step16 = (int)(t * 4.0f) & 15;
+            int step8  = (int)(t * 2.0f) & 7;
+            float beatFrac = fmodf(t * 4.0f, 1.0f);
+            float env = 1.0f - beatFrac * 0.75f;
+            float bass = (sinf(2.0f * (float)M_PI * bassNotes[step8] * t) > 0.0f) ? 0.35f : -0.35f;
+            float arp  = sinf(2.0f * (float)M_PI * arpNotes[step16] * t) * env * 0.55f;
+            g_bgmBuf[i] = (int16_t)((bass + arp) * 4200.0f);
+        }
+        DSP_FlushDataCache(g_bgmBuf, BGM_SAMPLES * sizeof(int16_t));
+        memset(&g_bgmWaveBuf, 0, sizeof(ndspWaveBuf));
+        g_bgmWaveBuf.data_vaddr = g_bgmBuf;
+        g_bgmWaveBuf.nsamples = BGM_SAMPLES;
+        g_bgmWaveBuf.looping = true;
+        float bgmMix[12] = {0};
+        bgmMix[0] = 0.45f; bgmMix[1] = 0.45f;
+        ndspChnSetMix(1, bgmMix);
+        ndspChnWaveBufAdd(1, &g_bgmWaveBuf);
+    }
+}
+
+static void audio_toggle_bgm(void) {
+    if (!g_audioOk) return;
+    g_bgmMuted = !g_bgmMuted;
+    float bgmMix[12] = {0};
+    bgmMix[0] = g_bgmMuted ? 0.0f : 0.45f;
+    bgmMix[1] = g_bgmMuted ? 0.0f : 0.45f;
+    ndspChnSetMix(1, bgmMix);
 }
 
 static void audio_play_sfx(int sfx_id, float volume) {
@@ -124,6 +171,7 @@ static void audio_fini(void) {
     for (int s = 0; s < 3; s++) {
         if (g_sfxBuf[s]) linearFree(g_sfxBuf[s]);
     }
+    if (g_bgmBuf) linearFree(g_bgmBuf);
 }
 
 static DVLB_s *g_dvlb = NULL;
@@ -266,7 +314,7 @@ static u32 find_clear_color(const float *cmds, int count, int target_screen, boo
     return abgr_for_c2d ? C2D_Color32(25, 30, 41, 255) : 0x141C2EFF;
 }
 
-static void render_bottom_c2d(C3D_RenderTarget *bottomTarget, const float *cmds, int count, int state_id, int score, int best, int frame, float slider) {
+static void render_bottom_c2d(C3D_RenderTarget *bottomTarget, const float *cmds, int count, int state_id, int score, int best, int combo, int wave, int boss_hp, int frame, float slider) {
     C2D_TargetClear(bottomTarget, find_clear_color(cmds, count, 1, true));
     C2D_SceneBegin(bottomTarget);
 
@@ -293,9 +341,9 @@ static void render_bottom_c2d(C3D_RenderTarget *bottomTarget, const float *cmds,
 
     C2D_TextBufClear(g_textBuf);
     C2D_Text tHeader, tStats, tL, tC, tR;
-    const char *state_name = (state_id == 0) ? "TITLE (Tap/A)" : (state_id == 1 ? "PLAYING" : (state_id == 2 ? "PAUSED" : "GAME OVER (A)"));
-    char statsBuf[128];
-    snprintf(statsBuf, sizeof(statsBuf), "State: %s\nScore: %d  Best: %d  3D: %.2f", state_name, score, best, slider);
+    const char *state_name = (state_id == 0) ? "TITLE (Tap/A)" : (state_id == 1 ? (boss_hp > 0 ? "BOSS WAVE" : "PLAYING") : (state_id == 2 ? "PAUSED" : "GAME OVER (A)"));
+    char statsBuf[160];
+    snprintf(statsBuf, sizeof(statsBuf), "State: %s   Wave %d   Combo x%d\nScore: %d  Best: %d  Y:BGM  3D:%.1f", state_name, wave, combo, score, best, slider);
 
     C2D_TextParse(&tHeader, g_textBuf, "Vest Tunnel Runner (Native ARMv6K)");
     C2D_TextParse(&tStats,  g_textBuf, statsBuf);
@@ -350,6 +398,7 @@ int main(void) {
         u32 kDown = hidKeysDown();
         u32 kUp   = hidKeysUp();
         if (kDown & KEY_SELECT) break;
+        if (kDown & KEY_Y) audio_toggle_bgm();
 
         circlePosition cpad;
         hidCircleRead(&cpad);
@@ -374,6 +423,9 @@ int main(void) {
         int frame     = cmd_meta[1];
         int state_id  = cmd_meta[2];
         int score     = cmd_meta[3];
+        int combo     = cmd_meta[4] > 0 ? cmd_meta[4] : 1;
+        int wave      = cmd_meta[5] > 0 ? cmd_meta[5] : 1;
+        int boss_hp   = cmd_meta[7];
         if (score > saved_best) {
             saved_best = score;
             save_store_best(saved_best);
@@ -406,7 +458,7 @@ int main(void) {
             }
 
             C2D_Prepare();
-            render_bottom_c2d(targetBottom, cmd_buf, cmd_count, state_id, score, saved_best, frame, slider);
+            render_bottom_c2d(targetBottom, cmd_buf, cmd_count, state_id, score, saved_best, combo, wave, boss_hp, frame, slider);
         }
         C3D_FrameEnd(0);
     }

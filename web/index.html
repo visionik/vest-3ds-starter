@@ -148,7 +148,7 @@
       const mem = rt.exports.memory.buffer;
       const inputBuf = new Int32Array(mem, g.verin_buf_ptr_input_buf(handle), 16);
       const cmdBuf   = new Float32Array(mem, g.verin_buf_ptr_cmd_buf(handle), 4096);
-      const cmdMeta  = new Int32Array(mem, g.verin_buf_ptr_cmd_meta(handle), 4);
+      const cmdMeta  = new Int32Array(mem, g.verin_buf_ptr_cmd_meta(handle), 8);
 
       const SAVE_KEY = "vest_tunnel3d_best_score";
       let savedBest = Number(localStorage.getItem(SAVE_KEY) || "0") | 0;
@@ -176,12 +176,15 @@
         const frame = cmdMeta[1];
         const stateId = cmdMeta[2];
         const score = cmdMeta[3];
+        const combo = cmdMeta[4] || 1;
+        const wave = cmdMeta[5] || 1;
+        const bossHp = cmdMeta[7] || 0;
         if (score > savedBest) {
           savedBest = score;
           try { localStorage.setItem(SAVE_KEY, String(savedBest)); } catch {}
         }
-        const stateName = stateId === 0 ? "TITLE" : stateId === 1 ? "PLAYING" : stateId === 2 ? "PAUSED" : "GAME OVER";
-        metaEl.textContent = `State: ${stateName} | Score: ${score} | Best: ${savedBest} | Frame: ${frame}`;
+        const stateName = stateId === 0 ? "TITLE" : stateId === 1 ? (bossHp > 0 ? "BOSS WAVE" : "PLAYING") : stateId === 2 ? "PAUSED" : "GAME OVER";
+        metaEl.textContent = `${stateName} | Wave ${wave} | x${combo} | Score: ${score} | Best: ${savedBest}`;
 
         let camZ = 3.2;
         const meshes = [];
