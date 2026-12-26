@@ -1,0 +1,397 @@
+// Vest 3DS Space Invaders 2D: 60 fps dual-screen arcade shooter written in Vest.
+// Uses the shared zero-copy ABI (input_buf, cmd_buf, cmd_meta) for native citro2d + Browser.
+
+var input_buf = i32[16]
+var cmd_buf = f32[4096]
+var cmd_meta = i32[8]
+
+var frame: int = 0
+var score: int = 0
+var best_score: int = 0
+var lives: int = 3
+var wave: int = 1
+var ship_x: float = 186.0
+var fire_cd: int = 0
+var invuln_frames: int = 0
+var rng: int = 7777
+
+// 15 alien invaders (3 rows x 5 cols)
+var ali_on = i32[15]
+var ali_x = f32[15]
+var ali_y = f32[15]
+var ali_dir: float = 1.0
+var ali_alive: int = 15
+
+// 3 player laser shots
+var shot_on = i32[3]
+var shot_x = f32[3]
+var shot_y = f32[3]
+
+// 3 enemy plasma bombs
+var bomb_on = i32[3]
+var bomb_x = f32[3]
+var bomb_y = f32[3]
+var bomb_cd: int = 40
+
+invariant lives >= 0
+invariant score >= 0
+invariant best_score >= score
+invariant ship_x >= 10.0 && ship_x <= 362.0
+
+fn step_rng(seed: int) {
+  return (seed * 75 + 74) % 65537
+}
+
+fn spawn_wave() {
+  var r: int = 0
+  while r < 3 {
+    var col: int = 0
+    while col < 5 {
+      let idx = r * 5 + col
+      ali_on[idx] = 1
+      ali_x[idx] = 54.0 + col * 64.0
+      ali_y[idx] = 24.0 + r * 30.0
+      col = col + 1
+    }
+    r = r + 1
+  }
+  ali_dir = 1.0
+  ali_alive = 15
+  var i: int = 0
+  while i < 3 {
+    shot_on[i] = 0
+    bomb_on[i] = 0
+    i = i + 1
+  }
+  bomb_cd = 40
+  return 0
+}
+
+fn reset_game() {
+  score = 0
+  lives = 3
+  wave = 1
+  ship_x = 186.0
+  fire_cd = 0
+  invuln_frames = 0
+  let _ = spawn_wave()
+  return 0
+}
+
+fn emit_clear(c: int, screen: float, r: float, g: float, b: float) {
+  cmd_buf[c] = 1.0
+  cmd_buf[c + 1] = screen
+  cmd_buf[c + 2] = r
+  cmd_buf[c + 3] = g
+  cmd_buf[c + 4] = b
+  return c + 5
+}
+
+fn emit_rect(c: int, screen: float, x: float, y: float, w: float, h: float, r: float, g: float, b: float) {
+  cmd_buf[c] = 4.0
+  cmd_buf[c + 1] = screen
+  cmd_buf[c + 2] = x
+  cmd_buf[c + 3] = y
+  cmd_buf[c + 4] = w
+  cmd_buf[c + 5] = h
+  cmd_buf[c + 6] = r
+  cmd_buf[c + 7] = g
+  cmd_buf[c + 8] = b
+  return c + 9
+}
+
+fn emit_sfx(c: int, sfx_id: float) {
+  cmd_buf[c] = 7.0
+  cmd_buf[c + 1] = sfx_id
+  cmd_buf[c + 2] = 0.85
+  cmd_buf[c + 3] = 0.0
+  return c + 4
+}
+
+fn render_2d(state_id: int, sfx_id: float) {
+  var c: int = 0
+  if state_id == 3 {
+    c = emit_clear(c, 0.0, 0.20, 0.05, 0.08)
+  } else {
+    c = emit_clear(c, 0.0, 0.03, 0.05, 0.12)
+  }
+
+  // Alien formation (3 rows color-coded)
+  var i: int = 0
+  while i < 15 {
+    if ali_on[i] == 1 {
+      let ax = ali_x[i]
+      let ay = ali_y[i]
+      if i < 5 {
+        c = emit_rect(c, 0.0, ax, ay, 28.0, 16.0, 0.25, 0.90, 1.0)
+      } else if i < 10 {
+        c = emit_rect(c, 0.0, ax, ay, 28.0, 16.0, 0.28, 0.92, 0.52)
+      } else {
+        c = emit_rect(c, 0.0, ax, ay, 28.0, 16.0, 0.95, 0.34, 0.72)
+      }
+    }
+    i = i + 1
+  }
+
+  // Player cannon (base + turret), flashes when invulnerable
+  let flash = (invuln_frames > 0) && ((invuln_frames & 4) != 0)
+  if !flash {
+    c = emit_rect(c, 0.0, ship_x, 218.0, 28.0, 10.0, 0.28, 0.84, 0.98)
+    c = emit_rect(c, 0.0, ship_x + 10.0, 210.0, 8.0, 8.0, 0.65, 0.96, 1.0)
+  }
+
+  // Player laser shots (cyan)
+  var si: int = 0
+  while si < 3 {
+    if shot_on[si] == 1 {
+      c = emit_rect(c, 0.0, shot_x[si], shot_y[si], 4.0, 12.0, 0.30, 1.0, 1.0)
+    }
+    si = si + 1
+  }
+
+  // Enemy plasma bombs (orange-red)
+  var bi: int = 0
+  while bi < 3 {
+    if bomb_on[bi] == 1 {
+      c = emit_rect(c, 0.0, bomb_x[bi], bomb_y[bi], 6.0, 12.0, 1.0, 0.36, 0.22)
+    }
+    bi = bi + 1
+  }
+
+  // Bottom screen (320x240): FIRE zone (top) + drag bar (bottom) + lives
+  c = emit_clear(c, 1.0, 0.09, 0.11, 0.16)
+  c = emit_rect(c, 1.0, 16.0, 106.0, 288.0, 34.0, 0.24, 0.42, 0.64)
+  c = emit_rect(c, 1.0, 16.0, 152.0, 288.0, 54.0, 0.16, 0.28, 0.44)
+  let knob_x = 16.0 + ((ship_x - 10.0) / 352.0) * 244.0
+  c = emit_rect(c, 1.0, knob_x, 156.0, 44.0, 46.0, 0.26, 0.72, 0.96)
+
+  var lv: int = 0
+  while lv < lives {
+    c = emit_rect(c, 1.0, 240.0 + lv * 22.0, 18.0, 16.0, 16.0, 0.95, 0.32, 0.40)
+    lv = lv + 1
+  }
+
+  if sfx_id > 0.0 {
+    c = emit_sfx(c, sfx_id)
+  }
+
+  cmd_meta[0] = c
+  cmd_meta[1] = frame
+  cmd_meta[2] = state_id
+  cmd_meta[3] = score
+  cmd_meta[4] = 1
+  cmd_meta[5] = wave
+  cmd_meta[6] = lives
+  cmd_meta[7] = 0
+  return c
+}
+
+state title {
+  on tick {
+    frame = frame + 1
+    if frame == 1 {
+      let saved = input_buf[12]
+      if saved > best_score { best_score = saved }
+      let _ = reset_game()
+    }
+    if (input_buf[1] & 9) != 0 || input_buf[7] == 1 {
+      rng = step_rng(rng + frame)
+      let _ = reset_game()
+      let _ = render_2d(1, 1.0)
+      -> playing
+    } else {
+      let _ = render_2d(0, 0.0)
+    }
+  }
+}
+
+state playing {
+  on tick {
+    frame = frame + 1
+    let keys_held = input_buf[0]
+    let keys_down = input_buf[1]
+    let cpad_x = input_buf[3]
+    let touch_x = input_buf[5]
+    let touch_y = input_buf[6]
+    let touch = input_buf[7]
+
+    if (keys_held & 32) != 0 { ship_x = ship_x - 4.5 }
+    if (keys_held & 16) != 0 { ship_x = ship_x + 4.5 }
+    ship_x = ship_x + (cpad_x * 0.035)
+    if touch == 1 && touch_y >= 145 {
+      ship_x = 10.0 + (touch_x / 320.0) * 352.0
+    }
+    if ship_x < 10.0 { ship_x = 10.0 }
+    if ship_x > 362.0 { ship_x = 362.0 }
+
+    if fire_cd > 0 { fire_cd = fire_cd - 1 }
+    if invuln_frames > 0 { invuln_frames = invuln_frames - 1 }
+    if bomb_cd > 0 { bomb_cd = bomb_cd - 1 }
+
+    var sfx: float = 0.0
+
+    // Fire upward laser on A/B or tapping FIRE bar (y < 145)
+    let want_fire = ((keys_down & 3) != 0) || (touch == 1 && touch_y < 145)
+    if want_fire && fire_cd == 0 {
+      var si: int = 0
+      var fired: int = 0
+      while si < 3 {
+        if shot_on[si] == 0 && fired == 0 {
+          shot_on[si] = 1
+          shot_x[si] = ship_x + 12.0
+          shot_y[si] = 206.0
+          fire_cd = 12
+          sfx = 1.0
+          fired = 1
+        }
+        si = si + 1
+      }
+    }
+
+    // Advance alien formation
+    let step_vx = ali_dir * (0.55 + wave * 0.18 + (15 - ali_alive) * 0.08)
+    var hit_edge: int = 0
+    var reached_bottom: int = 0
+    var ai: int = 0
+    while ai < 15 {
+      if ali_on[ai] == 1 {
+        let nx = ali_x[ai] + step_vx
+        ali_x[ai] = nx
+        if nx < 12.0 || nx > 360.0 { hit_edge = 1 }
+        if ali_y[ai] > 192.0 { reached_bottom = 1 }
+      }
+      ai = ai + 1
+    }
+    if hit_edge == 1 {
+      ali_dir = 0.0 - ali_dir
+      var di: int = 0
+      while di < 15 {
+        if ali_on[di] == 1 { ali_y[di] = ali_y[di] + 10.0 }
+        di = di + 1
+      }
+    }
+
+    // Random alive alien drops a bomb
+    if bomb_cd == 0 && ali_alive > 0 {
+      rng = step_rng(rng)
+      let pick = rng % 15
+      if ali_on[pick] == 1 {
+        var bi: int = 0
+        var dropped: int = 0
+        while bi < 3 {
+          if bomb_on[bi] == 0 && dropped == 0 {
+            bomb_on[bi] = 1
+            bomb_x[bi] = ali_x[pick] + 12.0
+            bomb_y[bi] = ali_y[pick] + 16.0
+            bomb_cd = wave >= 4 ? 22 : (48 - wave * 6)
+            dropped = 1
+          }
+          bi = bi + 1
+        }
+      }
+    }
+
+    // Advance player shots & check alien hits
+    var si: int = 0
+    while si < 3 {
+      if shot_on[si] == 1 {
+        let sy = shot_y[si] - 6.5
+        let sx = shot_x[si]
+        shot_y[si] = sy
+        if sy < -12.0 {
+          shot_on[si] = 0
+        } else {
+          var ti: int = 0
+          var hit: int = 0
+          while ti < 15 {
+            if ali_on[ti] == 1 && hit == 0 {
+              if sx + 4.0 >= ali_x[ti] && sx <= ali_x[ti] + 28.0 && sy <= ali_y[ti] + 16.0 && sy + 12.0 >= ali_y[ti] {
+                ali_on[ti] = 0
+                ali_alive = ali_alive - 1
+                shot_on[si] = 0
+                let pts = ti < 5 ? 30 : (ti < 10 ? 20 : 10)
+                score = score + pts
+                if score > best_score { best_score = score }
+                sfx = 2.0
+                hit = 1
+              }
+            }
+            ti = ti + 1
+          }
+        }
+      }
+      si = si + 1
+    }
+
+    // Advance enemy bombs & check player hits
+    var bi: int = 0
+    while bi < 3 {
+      if bomb_on[bi] == 1 {
+        let by = bomb_y[bi] + (2.6 + wave * 0.25)
+        let bx = bomb_x[bi]
+        bomb_y[bi] = by
+        if by > 244.0 {
+          bomb_on[bi] = 0
+        } else if by + 12.0 >= 214.0 && by <= 228.0 && bx + 6.0 >= ship_x && bx <= ship_x + 28.0 {
+          bomb_on[bi] = 0
+          if invuln_frames == 0 {
+            lives = lives - 1
+            invuln_frames = 45
+            sfx = 3.0
+          }
+        }
+      }
+      bi = bi + 1
+    }
+
+    // Next wave when all 15 aliens cleared
+    if ali_alive <= 0 {
+      wave = wave + 1
+      score = score + 100
+      if score > best_score { best_score = score }
+      let _ = spawn_wave()
+      sfx = 2.0
+    }
+
+    if lives <= 0 || reached_bottom == 1 {
+      lives = 0
+      let _ = render_2d(3, 3.0)
+      -> gameover
+    } else if (keys_down & 8) != 0 {
+      let _ = render_2d(2, 3.0)
+      -> paused
+    } else {
+      let _ = render_2d(1, sfx)
+    }
+  }
+}
+
+state paused {
+  on tick {
+    frame = frame + 1
+    if (input_buf[1] & 9) != 0 {
+      let _ = render_2d(1, 1.0)
+      -> playing
+    } else {
+      let _ = render_2d(2, 0.0)
+    }
+  }
+}
+
+state gameover {
+  on tick {
+    frame = frame + 1
+    if (input_buf[1] & 9) != 0 || input_buf[7] == 1 {
+      rng = step_rng(rng + frame)
+      let _ = reset_game()
+      let _ = render_2d(1, 1.0)
+      -> playing
+    } else {
+      let _ = render_2d(3, 0.0)
+    }
+  }
+}
+
+view high_score() {
+  return best_score
+}
