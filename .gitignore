@@ -11,6 +11,11 @@ tools/bin/
 3ds-native/*.3dsx
 3ds-native/*.elf
 3ds-native/*.smdh
+3ds-arcade2d/build/
+3ds-arcade2d/generated/
+3ds-arcade2d/*.3dsx
+3ds-arcade2d/*.elf
+3ds-arcade2d/*.smdh
 assets/*.png
 assets/*.wav
 assets/*.t3s

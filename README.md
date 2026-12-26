@@ -28,7 +28,8 @@ Includes **Vest 3DS Tunnel Runner**, a playable 3-lane stereoscopic 3D game with
 * `game/tunnel3d.verin` : Playable stereoscopic 3D Tunnel Runner statechart game (with depth fog, scrolling tunnel rings, camera shake, and 3D particle bursts).
 * `game/arcade2d.verin` : Playable 60 fps pure-2D dual-screen Star Catcher arcade game.
 * `game/cube3d.verin` : Minimal stereoscopic 3D cube + pyramid starter.
-* `3ds-native/` : Native ARMv6K LLVM + `verin_rt.c` + `verin_sys_3ds.c` host (`citro3d`, `citro2d`, `tex3ds`, `ndsp`, SDMC saves).
+* `3ds-native/` : Native ARMv6K LLVM + `verin_rt.c` + `verin_sys_3ds.c` host for **Tunnel Runner 3D** (`citro3d`, `citro2d`, `tex3ds`, `ndsp`, SDMC saves).
+* `3ds-arcade2d/` : Native ARMv6K LLVM pure-2D `citro2d` host for **Star Catcher 2D** (built via `./scripts/build-arcade2d.sh`).
 * `3ds/` : `wasm2c` host, PICA200 shader (`vshader.v.pica`), and Home Menu `.cia` ROM spec (`app.rsf`).
 * `web/index.html` : Zero-dependency dual-screen browser preview with anaglyph 3D slider and WebAudio SFX.
 * `docs/ABI.md` : Shared zero-copy Vest-to-3DS command-buffer ABI spec.
