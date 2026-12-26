@@ -195,7 +195,7 @@ static void bind_3d_pipeline(void) {
 }
 
 static void render_eye(const float *cmds, int count, float iod) {
-    float eye_y = 0.9f, eye_z = 3.4f;
+    float eye_x = 0.0f, eye_y = 0.9f, eye_z = 3.4f;
     float fov_rad = 52.0f * (float)M_PI / 180.0f;
     float near_z = 0.1f, far_z = 45.0f;
 
@@ -203,7 +203,7 @@ static void render_eye(const float *cmds, int count, float iod) {
         int op = (int)cmds[i];
         if (op == 1) { i += 5; }
         else if (op == 2) {
-            eye_y = cmds[i + 2]; eye_z = cmds[i + 3];
+            eye_x = cmds[i + 1]; eye_y = cmds[i + 2]; eye_z = cmds[i + 3];
             fov_rad = cmds[i + 7] * (float)M_PI / 180.0f;
             near_z = cmds[i + 8]; far_z = cmds[i + 9];
             iod *= cmds[i + 10];
@@ -230,7 +230,7 @@ static void render_eye(const float *cmds, int count, float iod) {
             int mesh_id = (int)cmds[i + 1];
             C3D_Mtx mv;
             Mtx_Identity(&mv);
-            Mtx_Translate(&mv, cmds[i + 3], cmds[i + 4] - eye_y * 0.45f, cmds[i + 5] - eye_z, true);
+            Mtx_Translate(&mv, cmds[i + 3] - eye_x, cmds[i + 4] - eye_y * 0.45f, cmds[i + 5] - eye_z, true);
             Mtx_RotateX(&mv, cmds[i + 6], true);
             Mtx_RotateY(&mv, cmds[i + 7], true);
             Mtx_RotateZ(&mv, cmds[i + 8], true);

@@ -2,6 +2,10 @@
 // Pure-Node procedural PNG generator for Nintendo 3DS tex3ds (.t3x) textures & sprites.
 import { deflateSync } from "node:zlib";
 import { writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ASSETS_DIR = join(dirname(dirname(fileURLToPath(import.meta.url))), "assets");
 
 function crc32(buf) {
   let c = 0xffffffff;
@@ -36,7 +40,7 @@ function encodePng(w, h, rgba) {
   return Buffer.concat([sig, chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 
-mkdirSync("/Users/visionik/Projects/vest-3ds-starter/assets", { recursive: true });
+mkdirSync(ASSETS_DIR, { recursive: true });
 
 // 1. 64x64 3D mesh grid/panel texture (tile.png)
 {
@@ -56,7 +60,7 @@ mkdirSync("/Users/visionik/Projects/vest-3ds-starter/assets", { recursive: true 
       rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b; rgba[o + 3] = 255;
     }
   }
-  writeFileSync("/Users/visionik/Projects/vest-3ds-starter/assets/tile.png", encodePng(w, h, rgba));
+  writeFileSync(join(ASSETS_DIR, "tile.png"), encodePng(w, h, rgba));
 }
 
 // 2. 32x32 bottom-screen HUD badge sprite (badge.png)
@@ -77,12 +81,12 @@ mkdirSync("/Users/visionik/Projects/vest-3ds-starter/assets", { recursive: true 
       }
     }
   }
-  writeFileSync("/Users/visionik/Projects/vest-3ds-starter/assets/badge.png", encodePng(w, h, rgba));
+  writeFileSync(join(ASSETS_DIR, "badge.png"), encodePng(w, h, rgba));
 }
 
 // 3. tex3ds sprite sheet descriptor (sprites.t3s) for citro2d
 writeFileSync(
-  "/Users/visionik/Projects/vest-3ds-starter/assets/sprites.t3s",
+  join(ASSETS_DIR, "sprites.t3s"),
   "--atlas -f rgba8888 -z auto\nbadge.png\n",
   "utf8",
 );
@@ -103,7 +107,7 @@ writeFileSync(
       rgba[o + 3] = 255;
     }
   }
-  writeFileSync("/Users/visionik/Projects/vest-3ds-starter/assets/icon.png", encodePng(w, h, rgba));
+  writeFileSync(join(ASSETS_DIR, "icon.png"), encodePng(w, h, rgba));
 }
 {
   const w = 256, h = 128;
@@ -118,7 +122,7 @@ writeFileSync(
       rgba[o + 3] = 255;
     }
   }
-  writeFileSync("/Users/visionik/Projects/vest-3ds-starter/assets/banner.png", encodePng(w, h, rgba));
+  writeFileSync(join(ASSETS_DIR, "banner.png"), encodePng(w, h, rgba));
 }
 {
   // 1.0s mono PCM16 22050 Hz chime WAV for bannertool
@@ -135,7 +139,7 @@ writeFileSync(
     const freq = t < 0.35 ? 523.25 : 783.99;
     wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * freq * t) * env * 12000), 44 + i * 2);
   }
-  writeFileSync("/Users/visionik/Projects/vest-3ds-starter/assets/banner.wav", wav);
+  writeFileSync(join(ASSETS_DIR, "banner.wav"), wav);
 }
 
 console.log("Generated assets/{tile,badge,icon,banner}.png, banner.wav, and sprites.t3s");

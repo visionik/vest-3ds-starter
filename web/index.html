@@ -15,7 +15,13 @@
   <div class="shell">
     <canvas id="top" width="400" height="240"></canvas>
     <div class="controls">
-      <label>3D Slider (Anaglyph): <input id="slider3d" type="range" min="0" max="1000" value="500" /></label>
+      <label>Game:
+        <select id="gameSelect">
+          <option value="../build/cube3d.wasm">Tunnel Runner 3D</option>
+          <option value="../build/arcade2d.wasm">Star Catcher 2D</option>
+        </select>
+      </label>
+      <label>3D Slider: <input id="slider3d" type="range" min="0" max="1000" value="500" /></label>
       <span id="meta">Loading WASM...</span>
     </div>
     <canvas id="bottom" width="320" height="240"></canvas>
@@ -30,7 +36,9 @@
     const botCanvas = document.getElementById("bottom");
     const botCtx = botCanvas.getContext("2d");
     const sliderEl = document.getElementById("slider3d");
+    const gameSelectEl = document.getElementById("gameSelect");
     const metaEl = document.getElementById("meta");
+    let currentRaf = 0;
 
     const KEY_MAP = {
       KeyZ: 1, Enter: 1, KeyX: 2, Backspace: 4, Space: 8,
@@ -114,7 +122,8 @@
       ctx.stroke();
     }
 
-    async function boot() {
+    async function boot(wasmUrl) {
+      if (currentRaf) cancelAnimationFrame(currentRaf);
       const rtImports = {
         env: {
           verin_host_pow: (x, y) => Math.pow(x, y),
@@ -128,7 +137,7 @@
       };
       const rtResp = await fetch("../build/verin_rt.wasm");
       const { instance: rt } = await WebAssembly.instantiate(await rtResp.arrayBuffer(), rtImports);
-      const gameResp = await fetch("../build/cube3d.wasm");
+      const gameResp = await fetch(wasmUrl);
       const { instance: game } = await WebAssembly.instantiate(await gameResp.arrayBuffer(), { env: rt.exports });
       if (rt.exports.verin_wasm_init_heap) rt.exports.verin_wasm_init_heap(game.exports.__heap_base.value);
 
@@ -225,12 +234,13 @@
         botCtx.fillStyle = "#9aa5b1";
         botCtx.fillText(`Vest 3DS Tunnel Runner (${stateName})`, 16, 30);
 
-        requestAnimationFrame(tick);
+        currentRaf = requestAnimationFrame(tick);
       }
-      requestAnimationFrame(tick);
+      currentRaf = requestAnimationFrame(tick);
     }
 
-    boot().catch((err) => { metaEl.textContent = "Error: " + err.message; console.error(err); });
+    gameSelectEl.addEventListener("change", () => boot(gameSelectEl.value).catch((err) => { metaEl.textContent = "Error: " + err.message; }));
+    boot(gameSelectEl.value).catch((err) => { metaEl.textContent = "Error: " + err.message; console.error(err); });
   </script>
 </body>
 </html>

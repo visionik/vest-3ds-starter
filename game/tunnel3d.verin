@@ -15,6 +15,7 @@ var player_lane: int = 0      // -1 (left), 0 (center), 1 (right)
 var player_x: float = 0.0
 var speed: float = 0.14
 var invuln_frames: int = 0
+var shake_frames: int = 0
 var rng: int = 1337
 
 invariant lives >= 0
@@ -26,6 +27,33 @@ invariant best_score >= score
 var obs_lane = i32[4]
 var obs_kind = i32[4]
 var obs_z = f32[4]
+
+// 8-particle 3D burst pool (pos x/y/z, vel x/y/z, life frames, color kind)
+var pt_x = f32[8]
+var pt_y = f32[8]
+var pt_z = f32[8]
+var pt_vx = f32[8]
+var pt_vy = f32[8]
+var pt_vz = f32[8]
+var pt_life = i32[8]
+var pt_kind = i32[8]
+
+fn spawn_burst(bx: float, by: float, bz: float, kind: int) {
+  var i: int = 0
+  while i < 8 {
+    pt_x[i] = bx
+    pt_y[i] = by
+    pt_z[i] = bz
+    let a = i * 0.785398
+    pt_vx[i] = math.cos(a) * 0.08
+    pt_vy[i] = 0.05 + (i % 3) * 0.03
+    pt_vz[i] = math.sin(a) * 0.08
+    pt_life[i] = 22
+    pt_kind[i] = kind
+    i = i + 1
+  }
+  return 0
+}
 
 fn next_rand() {
   rng = (rng * 1103515245 + 12345) & 2147483647
@@ -39,6 +67,9 @@ fn reset_run() {
   player_x = 0.0
   speed = 0.14
   invuln_frames = 0
+  shake_frames = 0
+  var pi: int = 0
+  while pi < 8 { pt_life[pi] = 0; pi = pi + 1 }
   obs_lane[0] = -1; obs_kind[0] = 0; obs_z[0] = -8.0
   obs_lane[1] = 1;  obs_kind[1] = 1; obs_z[1] = -13.0
   obs_lane[2] = 0;  obs_kind[2] = 0; obs_z[2] = -18.0
@@ -55,10 +86,10 @@ fn emit_clear(c: int, screen: float, r: float, g: float, b: float) {
   return c + 5
 }
 
-fn emit_camera(c: int, ez: float, stereo_scale: float) {
+fn emit_camera(c: int, ex: float, ey: float, ez: float, stereo_scale: float) {
   cmd_buf[c] = 2.0
-  cmd_buf[c + 1] = 0.0
-  cmd_buf[c + 2] = 0.9
+  cmd_buf[c + 1] = ex
+  cmd_buf[c + 2] = ey
   cmd_buf[c + 3] = ez
   cmd_buf[c + 4] = 0.0
   cmd_buf[c + 5] = 0.0
@@ -128,7 +159,9 @@ fn render_scene(state_id: int, sfx_id: float) {
     c = emit_clear(c, 0.0, 0.04, 0.07, 0.14)
   }
 
-  c = emit_camera(c, 3.4, 1.0)
+  let sx_cam = shake_frames > 0 ? math.sin(frame * 2.1) * 0.14 : 0.0
+  let sy_cam = 0.9 + (shake_frames > 0 ? math.cos(frame * 2.7) * 0.10 : 0.0)
+  c = emit_camera(c, sx_cam, sy_cam, 3.4, 1.0)
 
   // Tunnel floor rails (left, right)
   c = emit_mesh(c, 0.0, -1.6, -0.75, -8.0, 0.0, 0.0, 0.0, 0.14, 0.08, 26.0, 0.18, 0.42, 0.72)
@@ -168,6 +201,21 @@ fn render_scene(state_id: int, sfx_id: float) {
       c = emit_mesh(c, 0.0, ox, -0.1, oz, 0.0, spin * 0.5, 0.0, 0.78, 0.78, 0.78, 0.94, 0.30, 0.32)
     }
     idx = idx + 1
+  }
+
+  // Render active 3D burst particles
+  var pi: int = 0
+  while pi < 8 {
+    let pl = pt_life[pi]
+    if pl > 0 {
+      let sz = 0.09 + (pl * 0.008)
+      if pt_kind[pi] == 1 {
+        c = emit_mesh(c, 1.0, pt_x[pi], pt_y[pi], pt_z[pi], frame * 0.2, frame * 0.3, 0.0, sz, sz, sz, 1.0, 0.90, 0.30)
+      } else {
+        c = emit_mesh(c, 0.0, pt_x[pi], pt_y[pi], pt_z[pi], frame * 0.2, frame * 0.2, 0.0, sz, sz, sz, 1.0, 0.35, 0.25)
+      }
+    }
+    pi = pi + 1
   }
 
   // Bottom screen touch HUD (320x240)
@@ -243,7 +291,22 @@ state playing {
     player_x = player_x + (target_x - player_x) * 0.25
 
     if invuln_frames > 0 { invuln_frames = invuln_frames - 1 }
+    if shake_frames > 0 { shake_frames = shake_frames - 1 }
     if speed < 0.34 { speed = speed + 0.00012 }
+
+    // Advance 3D burst particles
+    var pi: int = 0
+    while pi < 8 {
+      let pl = pt_life[pi]
+      if pl > 0 {
+        pt_x[pi] = pt_x[pi] + pt_vx[pi]
+        pt_y[pi] = pt_y[pi] + pt_vy[pi]
+        pt_z[pi] = pt_z[pi] + pt_vz[pi]
+        pt_vy[pi] = pt_vy[pi] - 0.006
+        pt_life[pi] = pl - 1
+      }
+      pi = pi + 1
+    }
 
     // Advance obstacles & detect collisions
     var sfx: float = 0.0
@@ -258,13 +321,16 @@ state playing {
           score = score + 10
           if score > best_score { best_score = score }
           sfx = 2.0
+          let _ = spawn_burst(player_x, -0.1, 0.2, 1)
           oz = -20.0 - (next_rand() % 6)
           obs_lane[idx] = (next_rand() % 3) - 1
           obs_kind[idx] = (next_rand() % 3) == 0 ? 1 : 0
         } else if invuln_frames == 0 {
           lives = lives - 1
           invuln_frames = 45
+          shake_frames = 14
           sfx = 3.0
+          let _ = spawn_burst(player_x, -0.1, 0.2, 0)
           oz = -20.0 - (next_rand() % 6)
           obs_lane[idx] = (next_rand() % 3) - 1
         }

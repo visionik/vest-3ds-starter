@@ -25,7 +25,8 @@ Includes **Vest 3DS Tunnel Runner**, a playable 3-lane stereoscopic 3D game with
 ## Layout
 
 * `bin/vest-3ds` : One-command CLI wrapper (`build [--cia] [--wasm] [--run]`, `verify`, `preview`).
-* `game/tunnel3d.verin` : Playable stereoscopic 3D Tunnel Runner statechart game.
+* `game/tunnel3d.verin` : Playable stereoscopic 3D Tunnel Runner statechart game (with depth fog, scrolling tunnel rings, camera shake, and 3D particle bursts).
+* `game/arcade2d.verin` : Playable 60 fps pure-2D dual-screen Star Catcher arcade game.
 * `game/cube3d.verin` : Minimal stereoscopic 3D cube + pyramid starter.
 * `3ds-native/` : Native ARMv6K LLVM + `verin_rt.c` + `verin_sys_3ds.c` host (`citro3d`, `citro2d`, `tex3ds`, `ndsp`, SDMC saves).
 * `3ds/` : `wasm2c` host, PICA200 shader (`vshader.v.pica`), and Home Menu `.cia` ROM spec (`app.rsf`).
