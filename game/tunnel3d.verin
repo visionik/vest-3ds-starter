@@ -23,6 +23,7 @@ var speed: float = 0.14
 var invuln_frames: int = 0
 var shake_frames: int = 0
 var fire_cd: int = 0
+var boss_fire_cd: int = 0
 var rng: int = 1337
 
 invariant lives >= 0
@@ -35,6 +36,11 @@ invariant combo >= 1 && combo <= 5
 var bolt_x = f32[4]
 var bolt_z = f32[4]
 var bolt_on = i32[4]
+
+// 3 boss plasma projectile slots (x, z, active)
+var eb_x = f32[3]
+var eb_z = f32[3]
+var eb_on = i32[3]
 
 // 6 obstacle/pickup slots:
 //   kind 0 = red hazard cube
@@ -92,10 +98,13 @@ fn reset_run() {
   invuln_frames = 0
   shake_frames = 0
   fire_cd = 0
+  boss_fire_cd = 0
   var pi: int = 0
   while pi < 8 { pt_life[pi] = 0; pi = pi + 1 }
   var bi: int = 0
   while bi < 4 { bolt_on[bi] = 0; bi = bi + 1 }
+  var ei: int = 0
+  while ei < 3 { eb_on[ei] = 0; ei = ei + 1 }
 
   obs_lane[0] = -1; obs_kind[0] = 0; obs_z[0] = -8.0
   obs_lane[1] =  1; obs_kind[1] = 1; obs_z[1] = -12.0
@@ -266,6 +275,15 @@ fn render_scene(state_id: int, sfx_id: float) {
     bi = bi + 1
   }
 
+  // Render active boss plasma projectiles (spinning fiery pyramids)
+  var ei: int = 0
+  while ei < 3 {
+    if eb_on[ei] == 1 {
+      c = emit_mesh(c, 1.0, eb_x[ei], -0.10, eb_z[ei], frame * 0.25, frame * 0.35, 0.0, 0.42, 0.42, 0.42, 1.0, 0.42, 0.12)
+    }
+    ei = ei + 1
+  }
+
   // Render active 3D burst particles
   var pi: int = 0
   while pi < 8 {
@@ -291,6 +309,12 @@ fn render_scene(state_id: int, sfx_id: float) {
   c = emit_rect(c, 1.0,  14.0, 142.0, 90.0, 76.0, lc, 0.45, 0.78)
   c = emit_rect(c, 1.0, 115.0, 142.0, 90.0, 76.0, cc, 0.55, 0.72)
   c = emit_rect(c, 1.0, 216.0, 142.0, 90.0, 76.0, rc, 0.45, 0.78)
+
+  // Boss HP bar (above combo bar during Boss Wave)
+  if boss_hp > 0 {
+    c = emit_rect(c, 1.0, 18.0, 102.0, 280.0, 10.0, 0.22, 0.10, 0.14)
+    c = emit_rect(c, 1.0, 18.0, 102.0, boss_hp * 93.0, 10.0, 0.98, 0.24, 0.36)
+  }
 
   // Combo bar (above buttons)
   let combo_w = combo * 56.0
@@ -370,6 +394,7 @@ state playing {
       wave = wave + 1
       if (wave % 3) == 0 {
         boss_hp = 3
+        boss_fire_cd = 30
         shake_frames = 10
       }
     }
@@ -381,6 +406,7 @@ state playing {
     if invuln_frames > 0 { invuln_frames = invuln_frames - 1 }
     if shake_frames > 0 { shake_frames = shake_frames - 1 }
     if fire_cd > 0 { fire_cd = fire_cd - 1 }
+    if boss_fire_cd > 0 { boss_fire_cd = boss_fire_cd - 1 }
 
     // Fire laser bolt on A (0x01), B (0x02), or tapping upper half of bottom screen
     let fire_req = ((keys_down & 3) != 0) || (touch == 1 && touch_y < 130)
@@ -428,6 +454,73 @@ state playing {
         }
       }
       bi = bi + 1
+    }
+
+    // Boss Sentinel fires plasma projectiles toward the player
+    if boss_hp > 0 && boss_fire_cd == 0 {
+      var eslot: int = 0
+      var efired: int = 0
+      while eslot < 3 {
+        if eb_on[eslot] == 0 && efired == 0 {
+          eb_on[eslot] = 1
+          eb_x[eslot] = math.sin(frame * 0.045) * 1.25
+          eb_z[eslot] = -5.6
+          boss_fire_cd = 42
+          efired = 1
+        }
+        eslot = eslot + 1
+      }
+    }
+
+    // Advance boss projectiles (can be shot down by player lasers or dodged)
+    var ei: int = 0
+    while ei < 3 {
+      if eb_on[ei] == 1 {
+        let ez = eb_z[ei] + (speed * 1.45)
+        let ex = eb_x[ei]
+        eb_z[ei] = ez
+        var destroyed: int = 0
+
+        // Intercepted by player laser bolt?
+        var li: int = 0
+        while li < 4 {
+          if bolt_on[li] == 1 && destroyed == 0 {
+            var idx_x = bolt_x[li] - ex
+            if idx_x < 0.0 { idx_x = 0.0 - idx_x }
+            var idx_z = bolt_z[li] - ez
+            if idx_z < 0.0 { idx_z = 0.0 - idx_z }
+            if idx_x < 0.55 && idx_z < 0.90 {
+              bolt_on[li] = 0
+              eb_on[ei] = 0
+              score = score + (15 * combo)
+              if score > best_score { best_score = score }
+              sfx = 2.0
+              let _ = spawn_burst(ex, -0.1, ez, 1)
+              destroyed = 1
+            }
+          }
+          li = li + 1
+        }
+
+        if destroyed == 0 {
+          if ez > 2.6 {
+            eb_on[ei] = 0
+          } else if ez > -0.35 && ez < 0.75 {
+            var pdx = ex - player_x
+            if pdx < 0.0 { pdx = 0.0 - pdx }
+            if pdx < 0.58 && invuln_frames == 0 {
+              eb_on[ei] = 0
+              lives = lives - 1
+              combo = 1
+              invuln_frames = 45
+              shake_frames = 14
+              sfx = 3.0
+              let _ = spawn_burst(player_x, -0.1, 0.2, 0)
+            }
+          }
+        }
+      }
+      ei = ei + 1
     }
 
     // Advance 3D burst particles
