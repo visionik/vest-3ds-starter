@@ -20,7 +20,7 @@
 #include "verin_rt.h"
 
 /* Native LLVM exports from tunnel3d.ll */
-extern void    *verin_machine_new(const char *input_json, size_t input_len);
+extern void    *verin_machine_new(int32_t fuel_limit, uint8_t fast_mode);
 extern void     verin_machine_start(void *m);
 extern void     verin_machine_free(void *m);
 extern int32_t  verin_machine_step_raw(void *m, int32_t event_id, const VerinVal *args, int32_t nargs);
@@ -191,7 +191,8 @@ static void bind_3d_pipeline(void) {
         C3D_TexEnvSrc(env, C3D_Both, GPU_PRIMARY_COLOR, 0, 0);
         C3D_TexEnvFunc(env, C3D_Both, GPU_REPLACE);
     }
-    C3D_DepthTest(true, GPU_GREATER, GPU_WRITE_ALL);
+    C3D_DepthTest(true, GPU_GEQUAL, GPU_WRITE_ALL);
+    C3D_CullFace(GPU_CULL_NONE);
 }
 
 static void render_eye(const float *cmds, int count, float iod) {
@@ -333,7 +334,7 @@ int main(void) {
     scene_init();
 
     /* Direct native ARMv6K Vest machine (ZERO wasm2c!) */
-    void *machine = verin_machine_new(NULL, 0);
+    void *machine = verin_machine_new(1000000, 1);
     verin_machine_start(machine);
 
     int32_t *input_buf = verin_buf_ptr_input_buf(machine);
