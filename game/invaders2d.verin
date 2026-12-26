@@ -33,6 +33,15 @@ var bomb_x = f32[3]
 var bomb_y = f32[3]
 var bomb_cd: int = 40
 
+// 3 destructible bunker shields (HP 0..4 at x = 68, 178, 288, y = 180)
+var sh_hp = i32[3]
+
+// Mystery UFO bonus saucer
+var ufo_on: int = 0
+var ufo_x: float = -40.0
+var ufo_vx: float = 2.2
+var ufo_cd: int = 360
+
 invariant lives >= 0
 invariant score >= 0
 invariant best_score >= score
@@ -61,8 +70,11 @@ fn spawn_wave() {
   while i < 3 {
     shot_on[i] = 0
     bomb_on[i] = 0
+    sh_hp[i] = 4
     i = i + 1
   }
+  ufo_on = 0
+  ufo_cd = 360
   bomb_cd = 40
   return 0
 }
@@ -116,6 +128,12 @@ fn render_2d(state_id: int, sfx_id: float) {
     c = emit_clear(c, 0.0, 0.03, 0.05, 0.12)
   }
 
+  // Mystery UFO saucer across the top (y = 6)
+  if ufo_on == 1 {
+    c = emit_rect(c, 0.0, ufo_x, 6.0, 36.0, 10.0, 1.0, 0.24, 0.34)
+    c = emit_rect(c, 0.0, ufo_x + 10.0, 2.0, 16.0, 5.0, 1.0, 0.84, 0.22)
+  }
+
   // Alien formation (3 rows color-coded)
   var i: int = 0
   while i < 15 {
@@ -131,6 +149,27 @@ fn render_2d(state_id: int, sfx_id: float) {
       }
     }
     i = i + 1
+  }
+
+  // 3 destructible bunker shields (erode in height & color with HP)
+  var shi: int = 0
+  while shi < 3 {
+    let hp = sh_hp[shi]
+    if hp > 0 {
+      let sx = 68.0 + shi * 110.0
+      let sh = 4.0 + hp * 3.0
+      let sy = 194.0 - sh
+      if hp == 4 {
+        c = emit_rect(c, 0.0, sx, sy, 44.0, sh, 0.20, 0.90, 0.56)
+      } else if hp == 3 {
+        c = emit_rect(c, 0.0, sx, sy, 44.0, sh, 0.65, 0.92, 0.28)
+      } else if hp == 2 {
+        c = emit_rect(c, 0.0, sx, sy, 44.0, sh, 0.98, 0.72, 0.20)
+      } else {
+        c = emit_rect(c, 0.0, sx, sy, 44.0, sh, 0.95, 0.30, 0.28)
+      }
+    }
+    shi = shi + 1
   }
 
   // Player cannon (base + turret), flashes when invulnerable
@@ -227,6 +266,26 @@ state playing {
     if fire_cd > 0 { fire_cd = fire_cd - 1 }
     if invuln_frames > 0 { invuln_frames = invuln_frames - 1 }
     if bomb_cd > 0 { bomb_cd = bomb_cd - 1 }
+    if ufo_cd > 0 { ufo_cd = ufo_cd - 1 }
+
+    // Spawn / advance Mystery UFO saucer
+    if ufo_on == 0 && ufo_cd == 0 {
+      ufo_on = 1
+      rng = step_rng(rng)
+      if (rng & 1) == 0 {
+        ufo_x = -38.0
+        ufo_vx = 2.2
+      } else {
+        ufo_x = 402.0
+        ufo_vx = -2.2
+      }
+      ufo_cd = 480
+    } else if ufo_on == 1 {
+      ufo_x = ufo_x + ufo_vx
+      if ufo_x < -44.0 || ufo_x > 410.0 {
+        ufo_on = 0
+      }
+    }
 
     var sfx: float = 0.0
 
@@ -300,6 +359,12 @@ state playing {
         shot_y[si] = sy
         if sy < -12.0 {
           shot_on[si] = 0
+        } else if ufo_on == 1 && sx + 4.0 >= ufo_x && sx <= ufo_x + 36.0 && sy <= 18.0 && sy + 12.0 >= 2.0 {
+          ufo_on = 0
+          shot_on[si] = 0
+          score = score + 150
+          if score > best_score { best_score = score }
+          sfx = 2.0
         } else {
           var ti: int = 0
           var hit: int = 0
@@ -332,12 +397,28 @@ state playing {
         bomb_y[bi] = by
         if by > 244.0 {
           bomb_on[bi] = 0
-        } else if by + 12.0 >= 214.0 && by <= 228.0 && bx + 6.0 >= ship_x && bx <= ship_x + 28.0 {
-          bomb_on[bi] = 0
-          if invuln_frames == 0 {
-            lives = lives - 1
-            invuln_frames = 45
-            sfx = 3.0
+        } else {
+          // Check bunker shield interception
+          var blocked: int = 0
+          var shi: int = 0
+          while shi < 3 {
+            if sh_hp[shi] > 0 && blocked == 0 {
+              let sx = 68.0 + shi * 110.0
+              if by + 12.0 >= 178.0 && by <= 194.0 && bx + 6.0 >= sx && bx <= sx + 44.0 {
+                sh_hp[shi] = sh_hp[shi] - 1
+                bomb_on[bi] = 0
+                blocked = 1
+              }
+            }
+            shi = shi + 1
+          }
+          if blocked == 0 && by + 12.0 >= 214.0 && by <= 228.0 && bx + 6.0 >= ship_x && bx <= ship_x + 28.0 {
+            bomb_on[bi] = 0
+            if invuln_frames == 0 {
+              lives = lives - 1
+              invuln_frames = 45
+              sfx = 3.0
+            }
           }
         }
       }
