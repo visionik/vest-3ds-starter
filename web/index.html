@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Vest 3DS Stereoscopic Preview</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #14171f; color: #e6edf3; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .shell { background: #1f2430; border: 1px solid #303646; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    canvas { border: 1px solid #3b4254; border-radius: 4px; image-rendering: pixelated; background: #0c1220; }
+    .controls { display: flex; gap: 16px; align-items: center; font-size: 13px; color: #9aa5b1; }
+    .hud { font-size: 12px; color: #8b949e; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <canvas id="top" width="400" height="240"></canvas>
+    <div class="controls">
+      <label>3D Slider (Anaglyph): <input id="slider3d" type="range" min="0" max="1000" value="500" /></label>
+      <span id="meta">Loading WASM...</span>
+    </div>
+    <canvas id="bottom" width="320" height="240"></canvas>
+  </div>
+  <div class="hud">
+    Keys: Arrows = D-Pad | Z/Enter = A | Space = START | Q/E = L/R | Click bottom buttons
+  </div>
+
+  <script type="module">
+    const topCanvas = document.getElementById("top");
+    const topCtx = topCanvas.getContext("2d");
+    const botCanvas = document.getElementById("bottom");
+    const botCtx = botCanvas.getContext("2d");
+    const sliderEl = document.getElementById("slider3d");
+    const metaEl = document.getElementById("meta");
+
+    const KEY_MAP = {
+      KeyZ: 1, Enter: 1, KeyX: 2, Backspace: 4, Space: 8,
+      ArrowRight: 16, ArrowLeft: 32, ArrowUp: 64, ArrowDown: 128,
+      KeyE: 256, KeyQ: 512, KeyC: 1024, KeyV: 2048,
+    };
+    let held = 0, prevHeld = 0;
+    let touchX = 0, touchY = 0, touchDown = 0;
+
+    window.addEventListener("keydown", (e) => { if (KEY_MAP[e.code]) { held |= KEY_MAP[e.code]; e.preventDefault(); } });
+    window.addEventListener("keyup",   (e) => { if (KEY_MAP[e.code]) { held &= ~KEY_MAP[e.code]; } });
+
+    const setTouch = (e, down) => {
+      const r = botCanvas.getBoundingClientRect();
+      touchX = Math.max(0, Math.min(319, Math.floor(e.clientX - r.left)));
+      touchY = Math.max(0, Math.min(239, Math.floor(e.clientY - r.top)));
+      touchDown = down;
+    };
+    botCanvas.addEventListener("pointerdown", (e) => setTouch(e, 1));
+    botCanvas.addEventListener("pointermove", (e) => { if (touchDown) setTouch(e, 1); });
+    window.addEventListener("pointerup", () => { touchDown = 0; });
+
+    // Unit cube (mesh 0) and square pyramid (mesh 1) vertices & edges
+    const MESHES = {
+      0: {
+        verts: [
+          [-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5],
+          [-0.5,-0.5, 0.5],[0.5,-0.5, 0.5],[0.5,0.5, 0.5],[-0.5,0.5, 0.5],
+        ],
+        edges: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],
+      },
+      1: {
+        verts: [[0,0.7,0],[-0.6,-0.5,0.6],[0.6,-0.5,0.6],[0.6,-0.5,-0.6],[-0.6,-0.5,-0.6]],
+        edges: [[0,1],[0,2],[0,3],[0,4],[1,2],[2,3],[3,4],[4,1]],
+      },
+    };
+
+    let audioCtx = null;
+    function playSfx(sfxId, vol) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const freqs = [0, 523.25, 659.25, 392.0];
+        const freq = freqs[sfxId | 0];
+        if (!freq) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(Math.min(0.25, vol * 0.25), audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch {}
+    }
+
+    function projectMesh(ctx, m, camZ, eyeOffset, strokeColor) {
+      const [meshId, px, py, pz, rx, ry, rz, sx, sy, sz] = m;
+      const geom = MESHES[meshId | 0] || MESHES[0];
+      const cx = Math.cos(rx), sxr = Math.sin(rx);
+      const cy = Math.cos(ry), syr = Math.sin(ry);
+      const cz = Math.cos(rz), szr = Math.sin(rz);
+      const pts = geom.verts.map(([vx, vy, vz]) => {
+        let x = vx * sx, y = vy * sy, z = vz * sz;
+        let x1 = x * cz - y * szr, y1 = x * szr + y * cz, z1 = z;
+        let x2 = x1 * cy + z1 * syr, y2 = y1, z2 = -x1 * syr + z1 * cy;
+        let x3 = x2, y3 = y2 * cx - z2 * sxr, z3 = y2 * sxr + z2 * cx;
+        x3 += px + eyeOffset;
+        y3 += py;
+        z3 += pz - camZ;
+        const f = 220 / Math.max(0.2, -z3);
+        return [200 + x3 * f, 120 - y3 * f];
+      });
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (const [a, b] of geom.edges) {
+        ctx.moveTo(pts[a][0], pts[a][1]);
+        ctx.lineTo(pts[b][0], pts[b][1]);
+      }
+      ctx.stroke();
+    }
+
+    async function boot() {
+      const rtImports = {
+        env: {
+          verin_host_pow: (x, y) => Math.pow(x, y),
+          verin_host_math1: (op, x) => [Math.exp, Math.log, Math.sin, Math.cos, Math.tan, Math.log10, Math.asin, Math.acos, Math.atan, Math.tanh, Math.cbrt][op]?.(x) ?? NaN,
+          verin_host_math2: (op, x, y) => (op === 0 ? Math.atan2(x, y) : op === 1 ? Math.hypot(x, y) : NaN),
+          verin_host_fmt_f64: () => 0,
+          verin_host_random_bytes: () => 0,
+          verin_host_regex_test: () => 0,
+          verin_host_now_ms: () => Date.now(),
+        },
+      };
+      const rtResp = await fetch("../build/verin_rt.wasm");
+      const { instance: rt } = await WebAssembly.instantiate(await rtResp.arrayBuffer(), rtImports);
+      const gameResp = await fetch("../build/cube3d.wasm");
+      const { instance: game } = await WebAssembly.instantiate(await gameResp.arrayBuffer(), { env: rt.exports });
+      if (rt.exports.verin_wasm_init_heap) rt.exports.verin_wasm_init_heap(game.exports.__heap_base.value);
+
+      const g = game.exports;
+      const handle = g.verin_machine_new();
+      g.verin_machine_start(handle);
+
+      const mem = rt.exports.memory.buffer;
+      const inputBuf = new Int32Array(mem, g.verin_buf_ptr_input_buf(handle), 16);
+      const cmdBuf   = new Float32Array(mem, g.verin_buf_ptr_cmd_buf(handle), 4096);
+      const cmdMeta  = new Int32Array(mem, g.verin_buf_ptr_cmd_meta(handle), 4);
+
+      const SAVE_KEY = "vest_tunnel3d_best_score";
+      let savedBest = Number(localStorage.getItem(SAVE_KEY) || "0") | 0;
+      inputBuf[12] = savedBest;
+
+      function tick() {
+        const down = held & ~prevHeld;
+        const up = prevHeld & ~held;
+        prevHeld = held;
+
+        inputBuf[0] = held;
+        inputBuf[1] = down;
+        inputBuf[2] = up;
+        inputBuf[3] = 0;
+        inputBuf[4] = 0;
+        inputBuf[5] = touchX;
+        inputBuf[6] = touchY;
+        inputBuf[7] = touchDown;
+        inputBuf[8] = Number(sliderEl.value);
+        inputBuf[9] = 16667;
+
+        g.verin_machine_step_raw(handle, 0, 0);
+
+        const count = cmdMeta[0];
+        const frame = cmdMeta[1];
+        const stateId = cmdMeta[2];
+        const score = cmdMeta[3];
+        if (score > savedBest) {
+          savedBest = score;
+          try { localStorage.setItem(SAVE_KEY, String(savedBest)); } catch {}
+        }
+        const stateName = stateId === 0 ? "TITLE" : stateId === 1 ? "PLAYING" : stateId === 2 ? "PAUSED" : "GAME OVER";
+        metaEl.textContent = `State: ${stateName} | Score: ${score} | Best: ${savedBest} | Frame: ${frame}`;
+
+        let camZ = 3.2;
+        const meshes = [];
+        for (let i = 0; i < count; ) {
+          const op = cmdBuf[i] | 0;
+          if (op === 1) {
+            const scr = cmdBuf[i + 1] | 0;
+            const col = `rgb(${(cmdBuf[i+2]*255)|0},${(cmdBuf[i+3]*255)|0},${(cmdBuf[i+4]*255)|0})`;
+            if (scr === 0) { topCtx.fillStyle = col; topCtx.fillRect(0, 0, 400, 240); }
+            else { botCtx.fillStyle = col; botCtx.fillRect(0, 0, 320, 240); }
+            i += 5;
+          } else if (op === 2) {
+            camZ = cmdBuf[i + 3];
+            i += 11;
+          } else if (op === 4) {
+            const scr = cmdBuf[i + 1] | 0;
+            const ctx = scr === 0 ? topCtx : botCtx;
+            ctx.fillStyle = `rgb(${(cmdBuf[i+6]*255)|0},${(cmdBuf[i+7]*255)|0},${(cmdBuf[i+8]*255)|0})`;
+            ctx.fillRect(cmdBuf[i+2], cmdBuf[i+3], cmdBuf[i+4], cmdBuf[i+5]);
+            i += 9;
+          } else if (op === 7) {
+            playSfx(cmdBuf[i + 1], cmdBuf[i + 2]);
+            i += 4;
+          } else if (op === 8) {
+            meshes.push([cmdBuf[i + 1], ...Array.from(cmdBuf.subarray(i + 3, i + 16))]);
+            i += 16;
+          } else {
+            break;
+          }
+        }
+
+        // Render meshes (anaglyph stereo if slider > 0)
+        const iod = (Number(sliderEl.value) / 1000) * 0.12;
+        for (const m of meshes) {
+          if (iod > 0.005) {
+            projectMesh(topCtx, m, camZ, -iod, "rgba(255, 80, 80, 0.85)");
+            projectMesh(topCtx, m, camZ, +iod, "rgba(80, 235, 255, 0.85)");
+          } else {
+            const col = `rgb(${(m[10]*255)|0},${(m[11]*255)|0},${(m[12]*255)|0})`;
+            projectMesh(topCtx, m, camZ, 0, col);
+          }
+        }
+
+        // Bottom button labels
+        botCtx.fillStyle = "#ffffff";
+        botCtx.font = "13px monospace";
+        botCtx.fillText("LEFT", 42, 185);
+        botCtx.fillText("CENTER", 136, 185);
+        botCtx.fillText("RIGHT", 242, 185);
+        botCtx.fillStyle = "#9aa5b1";
+        botCtx.fillText(`Vest 3DS Tunnel Runner (${stateName})`, 16, 30);
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    boot().catch((err) => { metaEl.textContent = "Error: " + err.message; console.error(err); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+; PICA200 vertex shader for Vest 3DS Tunnel Runner (textured + directional + rim lighting + depth fog)
+.fvec projection[4], modelView[4], tintColor, fogColor
+
+.constf myconst(0.0, 1.0, 0.28, 0.72)
+.constf fogconst(0.038, 0.20, 0.45, 0.65)
+.alias  zeros myconst.xxxx
+.alias  ones  myconst.yyyy
+
+.out outpos position
+.out outclr color
+.out outtc0 texcoord0
+
+; Inputs: v0 = position (vec3), v1 = normal (vec3), v2 = uv (vec2)
+.alias inpos v0
+.alias innrm v1
+.alias intex v2
+
+.entry vmain
+.proc vmain
+    mov r0.xyz, inpos
+    mov r0.w,   ones
+
+    ; r1 = view-space position (modelView * pos)
+    dp4 r1.x, modelView[0], r0
+    dp4 r1.y, modelView[1], r0
+    dp4 r1.z, modelView[2], r0
+    dp4 r1.w, modelView[3], r0
+
+    dp4 outpos.x, projection[0], r1
+    dp4 outpos.y, projection[1], r1
+    dp4 outpos.z, projection[2], r1
+    dp4 outpos.w, projection[3], r1
+
+    mov outtc0, intex
+
+    ; View-space normal in r2
+    dp3 r2.x, modelView[0], innrm
+    dp3 r2.y, modelView[1], innrm
+    dp3 r2.z, modelView[2], innrm
+
+    ; Key directional light + subtle rim highlight
+    mov r3.x, fogconst.y
+    mov r3.y, myconst.w
+    mov r3.z, fogconst.w
+    dp3 r4.x, r2, r3
+    max r4.x, zeros, r4.x
+    add r4.x, myconst.z, r4.x
+    min r4.x, ones, r4.x
+
+    ; Lit base color in r5
+    mul r5.xyz, tintColor.xyz, r4.xxx
+
+    ; Linear depth fog: fogFactor = clamp((-r1.z) * 0.038, 0.0, 0.72)
+    mov r6.x, -r1.z
+    mul r6.x, fogconst.x, r6.x
+    max r6.x, zeros, r6.x
+    min r6.x, myconst.w, r6.x
+    add r6.y, ones, -r6.x
+
+    ; outclr = mix(r5, fogColor, fogFactor)
+    mul r7.xyz, r5.xyz, r6.yyy
+    mul r8.xyz, fogColor.xyz, r6.xxx
+    add outclr.xyz, r7.xyz, r8.xyz
+    mov outclr.w, tintColor.w
+    end
+.end

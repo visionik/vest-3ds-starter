@@ -1,0 +1,17 @@
+build/
+tools/bin/
+3ds/build/
+3ds/generated/
+3ds/include/simde/
+3ds/*.3dsx
+3ds/*.elf
+3ds/*.smdh
+3ds-native/build/
+3ds-native/generated/
+3ds-native/*.3dsx
+3ds-native/*.elf
+3ds-native/*.smdh
+assets/*.png
+assets/*.wav
+assets/*.t3s
+.DS_Store

@@ -1,0 +1,954 @@
+{
+  "schemaVersion": 1,
+  "compilerFingerprint": "verin-0.11.2",
+  "checks": {
+    "2bd6c0c5f2193a9e5f4a2549cb0bfdaf8d538bb4d93a917d8a89601e69bb4b7f": {
+      "moduleCheckHash": "2bd6c0c5f2193a9e5f4a2549cb0bfdaf8d538bb4d93a917d8a89601e69bb4b7f",
+      "ok": true,
+      "states": 4,
+      "capabilities": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 133,
+            "col": 3,
+            "endLine": 133,
+            "endCol": 6,
+            "offset": 3303,
+            "endOffset": 3306
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 135,
+            "col": 5,
+            "endLine": 135,
+            "endCol": 8,
+            "offset": 3383,
+            "endOffset": 3386
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 142,
+            "col": 5,
+            "endLine": 142,
+            "endCol": 8,
+            "offset": 3614,
+            "endOffset": 3617
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 143,
+            "col": 5,
+            "endLine": 143,
+            "endCol": 8,
+            "offset": 3638,
+            "endOffset": 3641
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 144,
+            "col": 5,
+            "endLine": 144,
+            "endCol": 8,
+            "offset": 3671,
+            "endOffset": 3674
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 145,
+            "col": 5,
+            "endLine": 145,
+            "endCol": 8,
+            "offset": 3700,
+            "endOffset": 3703
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 159,
+            "col": 3,
+            "endLine": 159,
+            "endCol": 6,
+            "offset": 4197,
+            "endOffset": 4200
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 160,
+            "col": 3,
+            "endLine": 160,
+            "endCol": 6,
+            "offset": 4240,
+            "endOffset": 4243
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 161,
+            "col": 3,
+            "endLine": 161,
+            "endCol": 6,
+            "offset": 4283,
+            "endOffset": 4286
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 187,
+            "col": 5,
+            "endLine": 187,
+            "endCol": 8,
+            "offset": 4925,
+            "endOffset": 4928
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 188,
+            "col": 5,
+            "endLine": 188,
+            "endCol": 8,
+            "offset": 4958,
+            "endOffset": 4961
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 190,
+            "col": 7,
+            "endLine": 190,
+            "endCol": 10,
+            "offset": 5009,
+            "endOffset": 5012
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 193,
+            "col": 7,
+            "endLine": 193,
+            "endCol": 10,
+            "offset": 5085,
+            "endOffset": 5088
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 194,
+            "col": 7,
+            "endLine": 194,
+            "endCol": 10,
+            "offset": 5111,
+            "endOffset": 5114
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 197,
+            "col": 7,
+            "endLine": 197,
+            "endCol": 10,
+            "offset": 5176,
+            "endOffset": 5179
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 205,
+            "col": 5,
+            "endLine": 205,
+            "endCol": 8,
+            "offset": 5272,
+            "endOffset": 5275
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 206,
+            "col": 5,
+            "endLine": 206,
+            "endCol": 8,
+            "offset": 5305,
+            "endOffset": 5308
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 207,
+            "col": 5,
+            "endLine": 207,
+            "endCol": 8,
+            "offset": 5335,
+            "endOffset": 5338
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 208,
+            "col": 5,
+            "endLine": 208,
+            "endCol": 8,
+            "offset": 5366,
+            "endOffset": 5369
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 209,
+            "col": 5,
+            "endLine": 209,
+            "endCol": 8,
+            "offset": 5397,
+            "endOffset": 5400
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 222,
+            "col": 5,
+            "endLine": 222,
+            "endCol": 8,
+            "offset": 5930,
+            "endOffset": 5933
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 233,
+            "col": 7,
+            "endLine": 233,
+            "endCol": 10,
+            "offset": 6282,
+            "endOffset": 6285
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 234,
+            "col": 7,
+            "endLine": 234,
+            "endCol": 10,
+            "offset": 6311,
+            "endOffset": 6314
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 264,
+            "col": 7,
+            "endLine": 264,
+            "endCol": 10,
+            "offset": 7205,
+            "endOffset": 7208
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 267,
+            "col": 7,
+            "endLine": 267,
+            "endCol": 10,
+            "offset": 7295,
+            "endOffset": 7298
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 270,
+            "col": 7,
+            "endLine": 270,
+            "endCol": 10,
+            "offset": 7359,
+            "endOffset": 7362
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 278,
+            "col": 5,
+            "endLine": 278,
+            "endCol": 8,
+            "offset": 7454,
+            "endOffset": 7457
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 280,
+            "col": 7,
+            "endLine": 280,
+            "endCol": 10,
+            "offset": 7519,
+            "endOffset": 7522
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 283,
+            "col": 7,
+            "endLine": 283,
+            "endCol": 10,
+            "offset": 7584,
+            "endOffset": 7587
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 291,
+            "col": 5,
+            "endLine": 291,
+            "endCol": 8,
+            "offset": 7681,
+            "endOffset": 7684
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 292,
+            "col": 5,
+            "endLine": 292,
+            "endCol": 8,
+            "offset": 7714,
+            "endOffset": 7717
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 294,
+            "col": 7,
+            "endLine": 294,
+            "endCol": 10,
+            "offset": 7789,
+            "endOffset": 7792
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 295,
+            "col": 7,
+            "endLine": 295,
+            "endCol": 10,
+            "offset": 7815,
+            "endOffset": 7818
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 298,
+            "col": 7,
+            "endLine": 298,
+            "endCol": 10,
+            "offset": 7880,
+            "endOffset": 7883
+          }
+        }
+      ],
+      "defCheckHashes": {
+        "var:input_buf": "5fc92d37f0831a023d231c8c836f786a4cb9ddee002205bf61acc5ab49ddb6b2",
+        "var:cmd_buf": "b9922000f6fb3d5e9b013d605211c255f68830569dc29bb8ed1f4a8a3ce71574",
+        "var:cmd_meta": "e5f3181dc74cf9de9ba002b98d8e65dfeadeed166028c313d25e276d83537674",
+        "var:frame": "1f2eb88d75e452cce2dc5ebff037ac3d717afa4e58b821e21ba2b10cda0bbc55",
+        "var:score": "c4191813346b4a3c6256e54195009c5d471ad7f632931206f238282b4c6be12c",
+        "var:best_score": "f8f8bbbefe72469756fec93139e67d961ac598c07c934f314655c04268a84f14",
+        "var:lives": "fb6caeb13f93e151b440a24e101334959f10217950537ea5dbddfb881ddf7222",
+        "var:player_lane": "d2902d43b01144fe54c47fc0bd9683d3e56a52adca7fadfb44c92839be904231",
+        "var:player_x": "0fd26c10e31057f3d8c706cce67278797bd3d6b03515032f39c071f7bc7ec6ee",
+        "var:speed": "0cf95d38897e8fe457498fcae7547acd244566ce37a5a4a78a6631096a8b15b0",
+        "var:invuln_frames": "b39ab6e81f8544d8e4786468bb6bdee69bba72b9c706cd0235d098accf0a1181",
+        "var:rng": "9003bf6050c9f88f3fa3eb39981d668256a8c8bcc89baf33f2e73117d4d544d5",
+        "var:obs_lane": "5764873b6ffec8862455bc09a2d25c4958459cdb1df1e350912ea19caf26b11e",
+        "var:obs_kind": "b249bb88ab131532bb7deec9401db5ce595969bf5a214864eebbcdf3822766a2",
+        "var:obs_z": "743fde5331ddb5755f195f4cc78812d7926abd8cbd46c9eeb643e37824880106",
+        "view:high_score": "65d3d53f82214db3056ddc9138c2f7da7ecbd1c42e7e4d01180ed9b3cc98939b",
+        "fn:next_rand": "5a4fafd31717e78bf2bc337762d8e925e60bfa381026924d6f57cf951b4d2900",
+        "fn:reset_run": "d334c5afd9ca8bd31bb3714e4de15406bfdb7ed7b18f255c7291df257888d1d2",
+        "fn:emit_clear": "b9228cfbc00b50834b2578707f806fa4dc6859568acc62763506095b727b9d32",
+        "fn:emit_camera": "cdcbefac12007740e89948a9c730cf5d03e3e1aad5f2560754fb149648142231",
+        "fn:emit_mesh": "097a187789943747c9a139cbb6776bdb17fd92a831e3bdbfa2376712ee735571",
+        "fn:emit_rect": "d27b451ef1029e0b96ff06fd5e514e543cdbc39828e9c3aaca886168fc3ee321",
+        "fn:emit_sfx": "8a38f57051ae35cd6862c6832c5b82ccd9447fe4c7e2bcd619301c3645c3f783",
+        "fn:render_scene": "bd89d5500062316d08ec5fe9a008c0c0180a7b45fba5b7b2210b5ff5402aff68",
+        "state:title": "db6c4314dbd7039890c986dad559d637f10f1ade98c62c3442e980b617fe8d72",
+        "state:playing": "64debc596b06da27efcd85bed7b332f85ec00bb12c14164d4fdef5eb6cfaed20",
+        "state:paused": "353ebf896f9c9b3c86209885269d712e5bfacbc24a14355dfbe59eda2b271f9a",
+        "state:gameover": "40d3d8da7d412b6212674e691950f3bd01c68105d8076243c5ad546abe9b2f4c"
+      },
+      "updatedAt": "2026-12-26T06:26:03.202Z"
+    },
+    "09c5e7f62962a473dde65f485f30e194db4b2a0400af96494833d3fb9cf8b2c9": {
+      "moduleCheckHash": "09c5e7f62962a473dde65f485f30e194db4b2a0400af96494833d3fb9cf8b2c9",
+      "ok": true,
+      "states": 4,
+      "capabilities": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 138,
+            "col": 3,
+            "endLine": 138,
+            "endCol": 6,
+            "offset": 3425,
+            "endOffset": 3428
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 141,
+            "col": 5,
+            "endLine": 141,
+            "endCol": 8,
+            "offset": 3512,
+            "endOffset": 3515
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 150,
+            "col": 3,
+            "endLine": 150,
+            "endCol": 6,
+            "offset": 3966,
+            "endOffset": 3969
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 152,
+            "col": 5,
+            "endLine": 152,
+            "endCol": 8,
+            "offset": 4046,
+            "endOffset": 4049
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 159,
+            "col": 5,
+            "endLine": 159,
+            "endCol": 8,
+            "offset": 4277,
+            "endOffset": 4280
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 160,
+            "col": 5,
+            "endLine": 160,
+            "endCol": 8,
+            "offset": 4301,
+            "endOffset": 4304
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 161,
+            "col": 5,
+            "endLine": 161,
+            "endCol": 8,
+            "offset": 4334,
+            "endOffset": 4337
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 162,
+            "col": 5,
+            "endLine": 162,
+            "endCol": 8,
+            "offset": 4363,
+            "endOffset": 4366
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 176,
+            "col": 3,
+            "endLine": 176,
+            "endCol": 6,
+            "offset": 4860,
+            "endOffset": 4863
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 177,
+            "col": 3,
+            "endLine": 177,
+            "endCol": 6,
+            "offset": 4903,
+            "endOffset": 4906
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 178,
+            "col": 3,
+            "endLine": 178,
+            "endCol": 6,
+            "offset": 4946,
+            "endOffset": 4949
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 204,
+            "col": 5,
+            "endLine": 204,
+            "endCol": 8,
+            "offset": 5588,
+            "endOffset": 5591
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 205,
+            "col": 5,
+            "endLine": 205,
+            "endCol": 8,
+            "offset": 5621,
+            "endOffset": 5624
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 208,
+            "col": 7,
+            "endLine": 208,
+            "endCol": 10,
+            "offset": 5739,
+            "endOffset": 5742
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 210,
+            "col": 7,
+            "endLine": 210,
+            "endCol": 10,
+            "offset": 5822,
+            "endOffset": 5825
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 213,
+            "col": 7,
+            "endLine": 213,
+            "endCol": 10,
+            "offset": 5898,
+            "endOffset": 5901
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 214,
+            "col": 7,
+            "endLine": 214,
+            "endCol": 10,
+            "offset": 5924,
+            "endOffset": 5927
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 217,
+            "col": 7,
+            "endLine": 217,
+            "endCol": 10,
+            "offset": 5989,
+            "endOffset": 5992
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 225,
+            "col": 5,
+            "endLine": 225,
+            "endCol": 8,
+            "offset": 6085,
+            "endOffset": 6088
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 226,
+            "col": 5,
+            "endLine": 226,
+            "endCol": 8,
+            "offset": 6118,
+            "endOffset": 6121
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 227,
+            "col": 5,
+            "endLine": 227,
+            "endCol": 8,
+            "offset": 6148,
+            "endOffset": 6151
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 228,
+            "col": 5,
+            "endLine": 228,
+            "endCol": 8,
+            "offset": 6179,
+            "endOffset": 6182
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 229,
+            "col": 5,
+            "endLine": 229,
+            "endCol": 8,
+            "offset": 6210,
+            "endOffset": 6213
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 242,
+            "col": 5,
+            "endLine": 242,
+            "endCol": 8,
+            "offset": 6743,
+            "endOffset": 6746
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 253,
+            "col": 7,
+            "endLine": 253,
+            "endCol": 10,
+            "offset": 7095,
+            "endOffset": 7098
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 254,
+            "col": 7,
+            "endLine": 254,
+            "endCol": 10,
+            "offset": 7124,
+            "endOffset": 7127
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 284,
+            "col": 7,
+            "endLine": 284,
+            "endCol": 10,
+            "offset": 8018,
+            "endOffset": 8021
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 287,
+            "col": 7,
+            "endLine": 287,
+            "endCol": 10,
+            "offset": 8108,
+            "endOffset": 8111
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 290,
+            "col": 7,
+            "endLine": 290,
+            "endCol": 10,
+            "offset": 8172,
+            "endOffset": 8175
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 298,
+            "col": 5,
+            "endLine": 298,
+            "endCol": 8,
+            "offset": 8267,
+            "endOffset": 8270
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 300,
+            "col": 7,
+            "endLine": 300,
+            "endCol": 10,
+            "offset": 8332,
+            "endOffset": 8335
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 303,
+            "col": 7,
+            "endLine": 303,
+            "endCol": 10,
+            "offset": 8397,
+            "endOffset": 8400
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 311,
+            "col": 5,
+            "endLine": 311,
+            "endCol": 8,
+            "offset": 8494,
+            "endOffset": 8497
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 312,
+            "col": 5,
+            "endLine": 312,
+            "endCol": 8,
+            "offset": 8527,
+            "endOffset": 8530
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 314,
+            "col": 7,
+            "endLine": 314,
+            "endCol": 10,
+            "offset": 8602,
+            "endOffset": 8605
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 315,
+            "col": 7,
+            "endLine": 315,
+            "endCol": 10,
+            "offset": 8628,
+            "endOffset": 8631
+          }
+        },
+        {
+          "severity": "warning",
+          "message": "Verin does not use 'let' for local bindings; assign directly (e.g. 'x = ...')",
+          "span": {
+            "line": 318,
+            "col": 7,
+            "endLine": 318,
+            "endCol": 10,
+            "offset": 8693,
+            "endOffset": 8696
+          }
+        }
+      ],
+      "defCheckHashes": {
+        "var:input_buf": "5fc92d37f0831a023d231c8c836f786a4cb9ddee002205bf61acc5ab49ddb6b2",
+        "var:cmd_buf": "b9922000f6fb3d5e9b013d605211c255f68830569dc29bb8ed1f4a8a3ce71574",
+        "var:cmd_meta": "e5f3181dc74cf9de9ba002b98d8e65dfeadeed166028c313d25e276d83537674",
+        "var:frame": "1f2eb88d75e452cce2dc5ebff037ac3d717afa4e58b821e21ba2b10cda0bbc55",
+        "var:score": "c4191813346b4a3c6256e54195009c5d471ad7f632931206f238282b4c6be12c",
+        "var:best_score": "f8f8bbbefe72469756fec93139e67d961ac598c07c934f314655c04268a84f14",
+        "var:lives": "fb6caeb13f93e151b440a24e101334959f10217950537ea5dbddfb881ddf7222",
+        "var:player_lane": "d2902d43b01144fe54c47fc0bd9683d3e56a52adca7fadfb44c92839be904231",
+        "var:player_x": "0fd26c10e31057f3d8c706cce67278797bd3d6b03515032f39c071f7bc7ec6ee",
+        "var:speed": "0cf95d38897e8fe457498fcae7547acd244566ce37a5a4a78a6631096a8b15b0",
+        "var:invuln_frames": "b39ab6e81f8544d8e4786468bb6bdee69bba72b9c706cd0235d098accf0a1181",
+        "var:rng": "9003bf6050c9f88f3fa3eb39981d668256a8c8bcc89baf33f2e73117d4d544d5",
+        "var:obs_lane": "5764873b6ffec8862455bc09a2d25c4958459cdb1df1e350912ea19caf26b11e",
+        "var:obs_kind": "b249bb88ab131532bb7deec9401db5ce595969bf5a214864eebbcdf3822766a2",
+        "var:obs_z": "743fde5331ddb5755f195f4cc78812d7926abd8cbd46c9eeb643e37824880106",
+        "view:high_score": "65d3d53f82214db3056ddc9138c2f7da7ecbd1c42e7e4d01180ed9b3cc98939b",
+        "fn:next_rand": "5a4fafd31717e78bf2bc337762d8e925e60bfa381026924d6f57cf951b4d2900",
+        "fn:reset_run": "d334c5afd9ca8bd31bb3714e4de15406bfdb7ed7b18f255c7291df257888d1d2",
+        "fn:emit_clear": "b9228cfbc00b50834b2578707f806fa4dc6859568acc62763506095b727b9d32",
+        "fn:emit_camera": "cdcbefac12007740e89948a9c730cf5d03e3e1aad5f2560754fb149648142231",
+        "fn:emit_mesh": "097a187789943747c9a139cbb6776bdb17fd92a831e3bdbfa2376712ee735571",
+        "fn:emit_rect": "d27b451ef1029e0b96ff06fd5e514e543cdbc39828e9c3aaca886168fc3ee321",
+        "fn:emit_sfx": "8a38f57051ae35cd6862c6832c5b82ccd9447fe4c7e2bcd619301c3645c3f783",
+        "fn:render_scene": "c643672b11291007590456e0d4607778093e7e5685a86b817e961d857c7f0508",
+        "state:title": "07fc135e93a3b4764ac9c87c3884c2ced2a67ffa8e8a2fbdace4612a02911dc9",
+        "state:playing": "64debc596b06da27efcd85bed7b332f85ec00bb12c14164d4fdef5eb6cfaed20",
+        "state:paused": "353ebf896f9c9b3c86209885269d712e5bfacbc24a14355dfbe59eda2b271f9a",
+        "state:gameover": "40d3d8da7d412b6212674e691950f3bd01c68105d8076243c5ad546abe9b2f4c",
+        "invariant:#0": "8175abdf085c42b2a66a0adeca1300766241c285ba53c7a7395bdb2f9e263338",
+        "invariant:#1": "90a9c834a6172c0c403eacd52c8dfa8b10adbc5a50f8d5fc61f857eb0e36fb8c",
+        "invariant:#2": "97494434b3232e456de8f80950bfcfa01b63827b6e074f813077fb312e3157d3",
+        "invariant:#3": "7bcf5c035a5d80ba0d30f6a1a7863298becb46372bb554276229c057ced6a7c4"
+      },
+      "updatedAt": "2026-12-26T06:34:07.172Z"
+    }
+  },
+  "verifies": {
+    "95bc4f033597ad49e12740543925ad801e46b8646e6b7c5108a9a967fffaeb8b:{\"maxDepth\":8,\"maxStates\":500}": {
+      "statechartVerifyHash": "95bc4f033597ad49e12740543925ad801e46b8646e6b7c5108a9a967fffaeb8b",
+      "result": {
+        "ok": true,
+        "statesExplored": 9,
+        "transitionsExplored": 8,
+        "terminalStates": [],
+        "exhaustive": false
+      },
+      "updatedAt": "2026-12-26T06:27:46.923Z"
+    }
+  },
+  "tests": {}
+}

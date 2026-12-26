@@ -1,0 +1,29 @@
+name: Build Nintendo 3DS Starter
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate procedural 3DS assets and OBJ mesh
+        run: |
+          node scripts/gen-assets.mjs
+          node scripts/obj2c.mjs assets/pyramid.obj 3ds/generated/pyramid_mesh.h kPyramidVerts
+          test -f assets/tile.png
+          test -f assets/sprites.t3s
+          test -f 3ds/generated/pyramid_mesh.h
+      - name: Assemble PICA200 shader and pack .t3x textures in devkitARM
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" -w /src devkitpro/devkitarm sh -c '
+            /opt/devkitpro/tools/bin/picasso -o /tmp/vshader.shbin /src/3ds/source/vshader.v.pica &&
+            /opt/devkitpro/tools/bin/tex3ds -f rgba8888 -z auto -o /tmp/tile.t3x /src/assets/tile.png &&
+            cd /src/assets && /opt/devkitpro/tools/bin/tex3ds -i sprites.t3s -H /tmp/sprites.h -o /tmp/sprites.t3x
+          '

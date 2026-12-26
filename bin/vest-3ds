@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# One-command CLI wrapper for building, verifying, and running Vest Nintendo 3DS games.
+# Usage:
+#   vest-3ds build [game.verin] [--cia] [--wasm] [--run]
+#   vest-3ds verify [game.verin]
+#   vest-3ds preview [port]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+VERIN_DIR="${VERIN_DIR:-/Users/visionik/Projects/verin}"
+CMD="${1:-build}"
+shift || true
+
+case "$CMD" in
+  build)
+    GAME="$ROOT/game/tunnel3d.verin"
+    DO_CIA=0
+    DO_WASM=0
+    DO_RUN=0
+    for arg in "$@"; do
+      case "$arg" in
+        --cia)  DO_CIA=1 ;;
+        --wasm) DO_WASM=1 ;;
+        --run)  DO_RUN=1 ;;
+        *.verin|*.vest) GAME="$arg" ;;
+      esac
+    done
+
+    echo "==> Generating 3DS textures, sprites, and .obj meshes..."
+    node "$ROOT/scripts/gen-assets.mjs"
+    node "$ROOT/scripts/obj2c.mjs" "$ROOT/assets/pyramid.obj" "$ROOT/3ds/generated/pyramid_mesh.h" kPyramidVerts
+
+    if [ "$DO_WASM" -eq 1 ]; then
+      echo "==> Building wasm2c .3dsx + browser .wasm..."
+      "$ROOT/scripts/build-wasm.sh"
+      docker run --rm --platform linux/amd64 -v "$ROOT:/src" -w /src/3ds devkitpro/devkitarm make
+      OUT_3DSX="$ROOT/3ds/vest_cube3d.3dsx"
+      OUT_ELF="$ROOT/3ds/vest_cube3d.elf"
+    else
+      echo "==> Building native ARMv6K LLVM .3dsx for $GAME..."
+      mkdir -p "$ROOT/3ds-native/generated"
+      node "$VERIN_DIR/dist/cli.js" check "$GAME"
+      node "$VERIN_DIR/dist/cli.js" compile "$GAME" \
+        --target llvm --triple armv6k-none-eabihf --mode raw \
+        -o "$ROOT/3ds-native/generated/tunnel3d.ll"
+      clang --target=armv6k-none-eabihf -mcpu=mpcore -mfloat-abi=hard -O2 -Wno-override-module \
+        -c "$ROOT/3ds-native/generated/tunnel3d.ll" \
+        -o "$ROOT/3ds-native/generated/tunnel3d_llvm.o"
+      cp "$VERIN_DIR/runtime/verin_rt.c" "$VERIN_DIR/runtime/verin_rt.h" "$VERIN_DIR/runtime/verin_sys_3ds.c" "$ROOT/3ds-native/generated/"
+      docker run --rm --platform linux/amd64 -v "$ROOT:/src" -w /src/3ds-native devkitpro/devkitarm make
+      OUT_3DSX="$ROOT/3ds-native/vest_tunnel3d_native.3dsx"
+      OUT_ELF="$ROOT/3ds-native/vest_tunnel3d_native.elf"
+    fi
+
+    echo "==> Built: $OUT_3DSX"
+    ls -lh "$OUT_3DSX"
+
+    if [ "$DO_CIA" -eq 1 ]; then
+      echo "==> Packaging Home Menu .cia..."
+      "$ROOT/scripts/build-cia.sh" "$OUT_ELF" "$ROOT/build/vest_tunnel3d.cia"
+    fi
+
+    if [ "$DO_RUN" -eq 1 ] && [ -d "/Applications/Azahar.app" ]; then
+      echo "==> Launching in Azahar..."
+      open -a /Applications/Azahar.app "$OUT_3DSX"
+    fi
+    ;;
+
+  verify)
+    GAME="${1:-$ROOT/game/tunnel3d.verin}"
+    node "$VERIN_DIR/dist/cli.js" verify "$GAME" --depth 8 --max-states 500 --allow-partial
+    ;;
+
+  preview)
+    PORT="${1:-8300}"
+    echo "Serving browser dual-screen preview at http://localhost:$PORT/web/index.html"
+    python3 -m http.server "$PORT" --directory "$ROOT"
+    ;;
+
+  *)
+    echo "Usage: vest-3ds <build [game.verin] [--cia] [--wasm] [--run] | verify [game.verin] | preview [port]>"
+    exit 1
+    ;;
+esac

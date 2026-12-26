@@ -1,0 +1,207 @@
+// Stereoscopic 3D Nintendo 3DS starter game written in Vest (Verin).
+// Compiles to WASM (wasm-rt) -> wasm2c -> devkitARM + libctru + citro3d,
+// and runs identically in the browser preview host via the shared ABI.
+
+// Shared zero-copy ABI buffers (auto-exported as verin_buf_ptr_<name>)
+var input_buf = i32[16]
+var cmd_buf = f32[4096]
+var cmd_meta = i32[4]
+
+// Game state
+var frame: int = 0
+var yaw: float = 0.0
+var pitch: float = 0.35
+var orbit_angle: float = 0.0
+var zoom: float = 3.2
+var score: int = 0
+var spin_dir: float = 1.0
+
+// Helper: emit a clear command (opcode 1, 5 floats)
+fn emit_clear(c: int, screen: float, r: float, g: float, b: float) {
+  cmd_buf[c] = 1.0
+  cmd_buf[c + 1] = screen
+  cmd_buf[c + 2] = r
+  cmd_buf[c + 3] = g
+  cmd_buf[c + 4] = b
+  return c + 5
+}
+
+// Helper: emit 3D camera setup (opcode 2, 11 floats)
+fn emit_camera(c: int, ez: float, stereo_scale: float) {
+  cmd_buf[c] = 2.0
+  cmd_buf[c + 1] = 0.0
+  cmd_buf[c + 2] = 0.4
+  cmd_buf[c + 3] = ez
+  cmd_buf[c + 4] = 0.0
+  cmd_buf[c + 5] = 0.0
+  cmd_buf[c + 6] = 0.0
+  cmd_buf[c + 7] = 45.0
+  cmd_buf[c + 8] = 0.1
+  cmd_buf[c + 9] = 40.0
+  cmd_buf[c + 10] = stereo_scale
+  return c + 11
+}
+
+// Helper: emit 3D mesh draw (opcode 8, 16 floats)
+fn emit_mesh(
+  c: int,
+  mesh_id: float,
+  px: float, py: float, pz: float,
+  rx: float, ry: float, rz: float,
+  scale: float,
+  r: float, g: float, b: float
+) {
+  cmd_buf[c] = 8.0
+  cmd_buf[c + 1] = mesh_id
+  cmd_buf[c + 2] = 0.0
+  cmd_buf[c + 3] = px
+  cmd_buf[c + 4] = py
+  cmd_buf[c + 5] = pz
+  cmd_buf[c + 6] = rx
+  cmd_buf[c + 7] = ry
+  cmd_buf[c + 8] = rz
+  cmd_buf[c + 9] = scale
+  cmd_buf[c + 10] = scale
+  cmd_buf[c + 11] = scale
+  cmd_buf[c + 12] = r
+  cmd_buf[c + 13] = g
+  cmd_buf[c + 14] = b
+  cmd_buf[c + 15] = 1.0
+  return c + 16
+}
+
+// Helper: emit 2D rect for bottom-screen HUD / buttons (opcode 4, 9 floats)
+fn emit_rect(c: int, screen: float, x: float, y: float, w: float, h: float, r: float, g: float, b: float) {
+  cmd_buf[c] = 4.0
+  cmd_buf[c + 1] = screen
+  cmd_buf[c + 2] = x
+  cmd_buf[c + 3] = y
+  cmd_buf[c + 4] = w
+  cmd_buf[c + 5] = h
+  cmd_buf[c + 6] = r
+  cmd_buf[c + 7] = g
+  cmd_buf[c + 8] = b
+  return c + 9
+}
+
+// Helper: emit SFX trigger (opcode 7, 4 floats)
+fn emit_sfx(c: int, sfx_id: float) {
+  cmd_buf[c] = 7.0
+  cmd_buf[c + 1] = sfx_id
+  cmd_buf[c + 2] = 0.85
+  cmd_buf[c + 3] = 0.0
+  return c + 4
+}
+
+fn render_scene(state_id: int, sfx_id: float) {
+  var c: int = 0
+  // Top screen background
+  if state_id == 0 {
+    c = emit_clear(c, 0.0, 0.08, 0.11, 0.18)
+  } else if state_id == 2 {
+    c = emit_clear(c, 0.0, 0.14, 0.10, 0.16)
+  } else {
+    c = emit_clear(c, 0.0, 0.05, 0.08, 0.14)
+  }
+
+  c = emit_camera(c, zoom, 1.0)
+
+  // Center hero cube
+  c = emit_mesh(c, 0.0, 0.0, 0.0, 0.0, pitch, yaw, 0.0, 1.0, 0.28, 0.68, 0.96)
+
+  // Orbiting satellite pyramid (mesh_id = 1.0, loaded from assets/pyramid.obj)
+  let ox = math.cos(orbit_angle) * 1.45
+  let oz = math.sin(orbit_angle) * 1.45
+  c = emit_mesh(c, 1.0, ox, 0.25, oz, 0.0, orbit_angle * 2.0, 0.4, 0.55, 0.95, 0.55, 0.24)
+
+  // Bottom screen UI (320x240)
+  c = emit_clear(c, 1.0, 0.10, 0.12, 0.16)
+  // Touch button 1: Reverse Spin (x: 20..150, y: 150..210)
+  c = emit_rect(c, 1.0, 20.0, 150.0, 130.0, 60.0, 0.20, 0.52, 0.82)
+  // Touch button 2: Pause / Resume (x: 170..300, y: 150..210)
+  c = emit_rect(c, 1.0, 170.0, 150.0, 130.0, 60.0, 0.24, 0.64, 0.48)
+
+  if sfx_id > 0.0 {
+    c = emit_sfx(c, sfx_id)
+  }
+
+  cmd_meta[0] = c
+  cmd_meta[1] = frame
+  cmd_meta[2] = state_id
+  cmd_meta[3] = score
+  return c
+}
+
+state title {
+  on tick {
+    frame = frame + 1
+    yaw = yaw + 0.015
+    orbit_angle = orbit_angle + 0.025
+    let keys_down = input_buf[1]
+    let touch = input_buf[7]
+    if (keys_down & 9) != 0 || touch == 1 {
+      let _ = render_scene(1, 1.0)
+      -> playing
+    } else {
+      let _ = render_scene(0, 0.0)
+    }
+  }
+}
+
+state playing {
+  on tick {
+    frame = frame + 1
+    let keys_held = input_buf[0]
+    let keys_down = input_buf[1]
+    let cpad_x = input_buf[3]
+    let cpad_y = input_buf[4]
+    let touch_x = input_buf[5]
+    let touch_y = input_buf[6]
+    let touch = input_buf[7]
+
+    yaw = yaw + (0.012 * spin_dir) + (cpad_x * 0.0004)
+    pitch = pitch - (cpad_y * 0.0004)
+    if (keys_held & 16) != 0 { yaw = yaw + 0.04 }
+    if (keys_held & 32) != 0 { yaw = yaw - 0.04 }
+    if (keys_held & 64) != 0 { pitch = pitch - 0.04 }
+    if (keys_held & 128) != 0 { pitch = pitch + 0.04 }
+
+    if (keys_held & 256) != 0 && zoom > 1.8 { zoom = zoom - 0.04 }
+    if (keys_held & 512) != 0 && zoom < 6.0 { zoom = zoom + 0.04 }
+
+    var sfx: float = 0.0
+    let hit_left_btn = touch == 1 && touch_x >= 20 && touch_x <= 150 && touch_y >= 150 && touch_y <= 210
+    if (keys_down & 1) != 0 || hit_left_btn {
+      spin_dir = 0.0 - spin_dir
+      score = score + 1
+      sfx = 2.0
+    }
+
+    orbit_angle = orbit_angle + (0.03 * spin_dir)
+
+    let hit_right_btn = touch == 1 && touch_x >= 170 && touch_x <= 300 && touch_y >= 150 && touch_y <= 210
+    if (keys_down & 8) != 0 || hit_right_btn {
+      let _ = render_scene(2, 3.0)
+      -> paused
+    } else {
+      let _ = render_scene(1, sfx)
+    }
+  }
+}
+
+state paused {
+  on tick {
+    frame = frame + 1
+    let keys_down = input_buf[1]
+    if (keys_down & 9) != 0 {
+      let _ = render_scene(1, 1.0)
+      -> playing
+    } else {
+      let _ = render_scene(2, 0.0)
+    }
+  }
+}
+
+view status() {
+  return score
+}
